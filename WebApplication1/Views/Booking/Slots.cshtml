@@ -1,0 +1,44 @@
+@model List<WebApplication1.Models.Slot>
+@{
+    ViewData["Title"] = "Свободные слоты";
+    var doctor = ViewBag.Doctor as WebApplication1.Models.Doctor;
+}
+
+<h2>@doctor?.FullName</h2>
+<p class="text-muted">@doctor?.Speciality, каб. @doctor?.Office</p>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Свободных слотов нет.</p>
+}
+else
+{
+    <table class="table table-sm table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Время</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>@s.Date</td>
+                <td>@s.StartTime – @s.EndTime</td>
+                <td>
+                    <a class="btn btn-sm btn-success" href="/Booking/Create?slotId=@s.Id">Записаться</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<a href="/Booking/Doctors?speciality=@Uri.EscapeDataString(doctor?.Speciality ?? "")" class="btn btn-secondary">← Врачи</a>

@@ -1,0 +1,49 @@
+@model List<WebApplication1.Models.ImportError>
+@{
+    ViewData["Title"] = "Отчёт импорта";
+    var run = ViewBag.Run as WebApplication1.Models.ImportRun;
+    var aggregates = Model.Where(x => x.ErrorType == "Aggregate").ToList();
+    var rows = Model.Where(x => x.ErrorType == "Row").ToList();
+}
+
+<h2>Отчёт импорта: @run?.FileName</h2>
+
+<div class="alert alert-secondary">
+    <strong>Статистика:</strong>
+    Всего строк: @run?.TotalRows |
+    Успешно: @run?.SucceededRows |
+    Ошибок: @run?.FailedRows |
+    <span class="text-danger"><strong>Агрегатных нарушений: @run?.AggregateViolations</strong></span>
+</div>
+
+<h3 class="text-danger">Агрегатные нарушения</h3>
+@if (aggregates.Any())
+{
+    <table class="table table-bordered table-danger">
+        <thead><tr><th>Лист</th><th>ID</th><th>Код</th><th>Сообщение</th></tr></thead>
+        <tbody>
+        @foreach (var e in aggregates)
+        {
+            <tr><td>@e.SheetName</td><td>@e.RecordId</td><td>@e.ErrorCode</td><td>@e.Message</td></tr>
+        }
+        </tbody>
+    </table>
+}
+else { <p class="text-muted">Нет</p> }
+
+<h3>Построчные ошибки</h3>
+@if (rows.Any())
+{
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Лист</th><th>Строка</th><th>ID</th><th>Код</th><th>Сообщение</th></tr></thead>
+        <tbody>
+        @foreach (var e in rows)
+        {
+            <tr><td>@e.SheetName</td><td>@e.RowNumber</td><td>@e.RecordId</td><td>@e.ErrorCode</td><td>@e.Message</td></tr>
+        }
+        </tbody>
+    </table>
+}
+else { <p class="text-muted">Нет</p> }
+
+<a asp-action="Import" class="btn btn-secondary">← К импортам</a>

@@ -1,0 +1,24 @@
+@model List<string>
+@{
+    ViewData["Title"] = "Запись к врачу";
+}
+
+<h2>Выберите специальность</h2>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Врачи пока не добавлены.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var s in Model)
+        {
+            <a class="list-group-item list-group-item-action" href="/Booking/Doctors?speciality=@Uri.EscapeDataString(s)">
+                @s
+            </a>
+        }
+    </div>
+}
+
+<a href="/" class="btn btn-secondary mt-3">← На главную</a>

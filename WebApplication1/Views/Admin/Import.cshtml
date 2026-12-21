@@ -1,0 +1,58 @@
+@model List<WebApplication1.Models.ImportRun>
+@{
+    ViewData["Title"] = "Импорт Excel";
+}
+
+<h2>Импорт Excel</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Ok"] != null)
+{
+    <div class="alert alert-success">@TempData["Ok"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">Загрузить файл</div>
+    <div class="card-body">
+        <form asp-action="Upload" method="post" enctype="multipart/form-data">
+            <input type="file" name="file" accept=".xlsx" class="form-control mb-2" required />
+            <button type="submit" class="btn btn-primary">Импортировать</button>
+        </form>
+    </div>
+</div>
+
+<h3>История импортов</h3>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Файл</th>
+            <th>Начало</th>
+            <th>Всего</th>
+            <th>Успешно</th>
+            <th>Ошибок</th>
+            <th>Агрегат</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var run in Model)
+        {
+            <tr>
+                <td>@run.FileName</td>
+                <td>@run.StartedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@run.TotalRows</td>
+                <td>@run.SucceededRows</td>
+                <td>@run.FailedRows</td>
+                <td class="text-danger">@run.AggregateViolations</td>
+                <td>
+                    <a asp-action="ImportReport" asp-route-id="@run.Id" class="btn btn-sm btn-outline-primary">Отчёт</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-action="Index" class="btn btn-secondary">← Назад</a>

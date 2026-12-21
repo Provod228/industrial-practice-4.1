@@ -1,0 +1,94 @@
+@{
+    ViewData["Title"] = "Расписание врачей";
+    var doctors = ViewBag.Doctors as List<WebApplication1.Models.Doctor>;
+    var slots = ViewBag.Slots as List<WebApplication1.Models.Slot>;
+    var appointments = ViewBag.Appointments as List<WebApplication1.Models.Appointment>;
+}
+
+<h2>Расписание врачей</h2>
+
+<div class="mb-3">
+    <form method="get" class="row">
+        <div class="col-md-6">
+            <select name="doctorId" class="form-control" onchange="this.form.submit()">
+                @foreach (var doc in doctors ?? new List<WebApplication1.Models.Doctor>())
+                {
+                    var isSelected = doc.Id == ViewBag.DoctorId;
+                    <option value="@doc.Id" selected="@isSelected">@doc.FullName (@doc.Speciality)</option>
+                }
+            </select>
+        </div>
+    </form>
+</div>
+
+<h3>Слоты</h3>
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Дата</th>
+            <th>Время</th>
+            <th>Вместимость</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var slot in slots ?? new List<WebApplication1.Models.Slot>())
+        {
+            <tr>
+                <td>@slot.Id</td>
+                <td>@slot.Date</td>
+                <td>@slot.StartTime - @slot.EndTime</td>
+                <td>@slot.Capacity</td>
+                <td>@(slot.IsOpen ? "Открыт" : "Отменён")</td>
+                <td>
+                    @if (slot.IsOpen)
+                    {
+                        <form method="post" asp-action="CancelSlot" style="display:inline">
+                            <input type="hidden" name="slotId" value="@slot.Id" />
+                            <button type="submit" class="btn btn-sm btn-warning">Отменить</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h3>Записи</h3>
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Пациент</th>
+            <th>Телефон</th>
+            <th>Слот</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var apt in appointments ?? new List<WebApplication1.Models.Appointment>())
+        {
+            <tr>
+                <td>@apt.Id</td>
+                <td>@apt.Patient</td>
+                <td>@apt.PhoneNumber</td>
+                <td>@apt.SlotId</td>
+                <td>@apt.Status</td>
+                <td>
+                    @if (apt.Status == AppointmentStatus.Active)
+                    {
+                        <form method="post" asp-action="MarkCompleted" style="display:inline">
+                            <input type="hidden" name="appointmentId" value="@apt.Id" />
+                            <button type="submit" class="btn btn-sm btn-success">Отметить визит</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-action="Index" class="btn btn-secondary">← Назад</a>

@@ -1,0 +1,58 @@
+@model List<WebApplication1.Models.AuditLog>
+@{
+    ViewData["Title"] = "Журнал аудита";
+}
+
+<h2>Журнал аудита</h2>
+
+<div class="card mb-4">
+    <div class="card-header">Фильтр</div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <input type="text" name="ipFilter" value="@ViewBag.IpFilter" class="form-control" placeholder="IP" />
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="actionFilter" value="@ViewBag.ActionFilter" class="form-control" placeholder="Действие" />
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="dateFrom" value="@ViewBag.DateFrom?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="dateTo" value="@ViewBag.DateTo?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary">Фильтр</button>
+                <a asp-action="Audit" class="btn btn-secondary">Сброс</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<table class="table table-sm table-striped">
+    <thead>
+        <tr>
+            <th>Время</th>
+            <th>IP</th>
+            <th>Действие</th>
+            <th>Детали</th>
+            <th>Код</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var entry in Model)
+        {
+            <tr>
+                <td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                <td>@entry.IpAddress</td>
+                <td>@entry.Action</td>
+                <td>@entry.Details</td>
+                <td>@entry.StatusCode</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p class="text-muted">Всего записей: @Model.Count</p>
+
+<a asp-action="Index" class="btn btn-secondary">← Назад</a>

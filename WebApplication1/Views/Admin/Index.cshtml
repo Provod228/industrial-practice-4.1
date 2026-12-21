@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Админ-панель";
+}
+
+<h2>Админ-панель</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5>@ViewBag.DoctorsCount</h5>
+                <small>Врачи</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5>@ViewBag.SlotsCount</h5>
+                <small>Слоты</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5>@ViewBag.AppointmentsCount</h5>
+                <small>Записи</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5>@ViewBag.ActiveAppointments</h5>
+                <small>Активные</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5>@ViewBag.IpRulesCount</h5>
+                <small>IP-правила</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5>@ViewBag.AuditEntriesCount</h5>
+                <small>Аудит</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="list-group">
+    <a href="/Admin/Doctors" class="list-group-item list-group-item-action">Врачи</a>
+    <a href="/Admin/Slots" class="list-group-item list-group-item-action">Слоты</a>
+    <a href="/Admin/Appointments" class="list-group-item list-group-item-action">Записи</a>
+    <a href="/Admin/Schedule" class="list-group-item list-group-item-action">Расписание врача</a>
+    <a href="/Admin/IpAccess" class="list-group-item list-group-item-action">Управление IP-доступом</a>
+    <a href="/Admin/Audit" class="list-group-item list-group-item-action">Журнал аудита</a>
+    <a href="/Admin/Import" class="list-group-item list-group-item-action">Импорт Excel (скоро)</a>
+</div>
+<a href="/" class="btn btn-secondary mt-3">← На главную</a>

@@ -1,0 +1,110 @@
+@model List<WebApplication1.Models.Slot>
+@{
+    ViewData["Title"] = "Слоты";
+    var doctors = ViewBag.Doctors as List<WebApplication1.Models.Doctor> ?? new();
+}
+
+<h2>Слоты</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Ok"] != null)
+{
+    <div class="alert alert-success">@TempData["Ok"]</div>
+}
+
+<form method="get" class="mb-3">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <select name="doctorId" class="form-select" onchange="this.form.submit()">
+                @foreach (var doc in doctors)
+                {
+                    <option value="@doc.Id" selected="@(doc.Id == (string)ViewBag.DoctorId)">
+                        @doc.FullName (@doc.Speciality)
+                    </option>
+                }
+            </select>
+        </div>
+    </div>
+</form>
+
+<div class="card mb-4">
+    <div class="card-header">Добавить слот</div>
+    <div class="card-body">
+        <form asp-action="AddSlot" method="post" class="row g-2">
+            <input type="hidden" name="doctorId" value="@ViewBag.DoctorId" />
+            <div class="col-md-2">
+                <input name="id" class="form-control" placeholder="ID (С-201)" required />
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="date" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <input type="time" name="startTime" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <input type="time" name="endTime" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <input type="number" name="capacity" class="form-control" value="1" min="1" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Добавить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<table class="table table-sm table-striped align-middle">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Дата</th>
+            <th>Время</th>
+            <th>Вместимость</th>
+            <th>Статус</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var s in Model)
+    {
+        <tr>
+            <td>@s.Id</td>
+            <td>@s.Date</td>
+            <td>@s.StartTime – @s.EndTime</td>
+            <td>@s.Capacity</td>
+            <td>
+                @if (s.IsOpen)
+                {
+                    <span class="badge text-bg-success">Открыт</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary">Отменён</span>
+                }
+            </td>
+            <td>
+                @if (s.IsOpen)
+                {
+                    <form asp-action="CancelSlot" method="post" class="d-inline">
+                        <input type="hidden" name="slotId" value="@s.Id" />
+                        <button type="submit" class="btn btn-sm btn-warning">Отменить</button>
+                    </form>
+                }
+                else
+                {
+                    <form asp-action="OpenSlot" method="post" class="d-inline">
+                        <input type="hidden" name="slotId" value="@s.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-success">Открыть</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<a asp-action="Index" class="btn btn-secondary">← Назад</a>

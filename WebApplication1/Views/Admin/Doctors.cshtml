@@ -1,0 +1,75 @@
+@model List<WebApplication1.Models.Doctor>
+@{
+    ViewData["Title"] = "Врачи";
+}
+
+<h2>Врачи</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Ok"] != null)
+{
+    <div class="alert alert-success">@TempData["Ok"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">Добавить врача</div>
+    <div class="card-body">
+        <form asp-action="AddDoctor" method="post" class="row g-2">
+            <div class="col-md-2">
+                <input name="id" class="form-control" placeholder="ID (В-9)" required />
+            </div>
+            <div class="col-md-3">
+                <input name="fullName" class="form-control" placeholder="ФИО" required />
+            </div>
+            <div class="col-md-2">
+                <input name="speciality" class="form-control" placeholder="Специальность" />
+            </div>
+            <div class="col-md-2">
+                <input name="office" class="form-control" placeholder="Кабинет" />
+            </div>
+            <div class="col-md-2">
+                <input name="officeDays" class="form-control" placeholder="Дни: 1,2,3,4,5" />
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary w-100">+</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<table class="table table-sm table-striped align-middle">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>ФИО</th>
+            <th>Специальность</th>
+            <th>Кабинет</th>
+            <th>Дни</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr>
+            <td>@d.Id</td>
+            <td>@d.FullName</td>
+            <td>@d.Speciality</td>
+            <td>@d.Office</td>
+            <td>@(d.OfficeDays != null ? string.Join(",", d.OfficeDays) : "—")</td>
+            <td>
+                <form asp-action="RemoveDoctor" method="post" class="d-inline">
+                    <input type="hidden" name="id" value="@d.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                            onclick="return confirm('Удалить врача и связанные слоты?')">Удалить</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<a asp-action="Index" class="btn btn-secondary">← Назад</a>

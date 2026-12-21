@@ -1,0 +1,77 @@
+@model List<WebApplication1.Models.Appointment>
+@{
+    ViewData["Title"] = "Записи";
+    var doctors = ViewBag.Doctors as List<WebApplication1.Models.Doctor> ?? new();
+}
+
+<h2>Записи</h2>
+
+@if (TempData["Ok"] != null)
+{
+    <div class="alert alert-success">@TempData["Ok"]</div>
+}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <select name="doctorId" class="form-select">
+            <option value="">Все врачи</option>
+            @foreach (var d in doctors)
+            {
+                <option value="@d.Id" selected="@(d.Id == (string)ViewBag.DoctorId)">@d.FullName</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">Все статусы</option>
+            <option value="1" selected="@(ViewBag.Status?.ToString() == "Active")">Активна</option>
+            <option value="2" selected="@(ViewBag.Status?.ToString() == "Completed")">Состоялась</option>
+            <option value="3" selected="@(ViewBag.Status?.ToString() == "Cancelled")">Отменена</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary">Фильтр</button>
+    </div>
+</form>
+
+<table class="table table-sm table-striped align-middle">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Пациент</th>
+            <th>Телефон</th>
+            <th>Слот</th>
+            <th>Дата записи</th>
+            <th>Статус</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var a in Model)
+    {
+        <tr>
+            <td>@a.Id</td>
+            <td>@a.Patient</td>
+            <td>@a.PhoneNumber</td>
+            <td>@a.SlotId</td>
+            <td>@a.AppointmentDate.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+            <td>@a.Status</td>
+            <td class="text-nowrap">
+                @if (a.Status == AppointmentStatus.Active)
+                {
+                    <form asp-action="CompleteAppointment" method="post" class="d-inline">
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <button type="submit" class="btn btn-sm btn-success">Визит</button>
+                    </form>
+                    <form asp-action="CancelAppointment" method="post" class="d-inline">
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Отменить</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<a asp-action="Index" class="btn btn-secondary">← Назад</a>

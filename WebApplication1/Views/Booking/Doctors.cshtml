@@ -1,0 +1,18 @@
+@model List<WebApplication1.Models.Doctor>
+@{
+    ViewData["Title"] = "Врачи";
+}
+
+<h2>@ViewBag.Speciality</h2>
+
+<div class="list-group">
+@foreach (var d in Model)
+{
+    <a class="list-group-item list-group-item-action" href="/Booking/Slots?doctorId=@d.Id">
+        <div class="fw-semibold">@d.FullName</div>
+        <small class="text-muted">каб. @d.Office</small>
+    </a>
+}
+</div>
+
+<a href="/Booking" class="btn btn-secondary mt-3">← Специальности</a>

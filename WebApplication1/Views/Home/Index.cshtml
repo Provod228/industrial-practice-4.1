@@ -1,8 +1,24 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Главная";
+    var role = (WebApplication1.Models.Role)(ViewBag.UserRole ?? WebApplication1.Models.Role.Client);
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="text-center hero">
+    <h1 class="display-5">Онлайн-запись к врачу</h1>
+    <p class="lead text-muted">Вариант 08</p>
+
+    <div class="alert alert-info info-box mt-4 text-start">
+        <div><strong>Ваш IP:</strong> @ViewBag.RealIp</div>
+        <div><strong>Ваша роль:</strong> @role</div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+        <a href="/Booking" class="btn btn-success">Записаться к врачу</a>
+        <a href="/Booking/My" class="btn btn-outline-primary">Мои записи</a>
+
+        @if (role == WebApplication1.Models.Role.Administrator)
+        {
+            <a href="/Admin" class="btn btn-primary">Админ-панель</a>
+        }
+    </div>
 </div>

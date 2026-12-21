@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using WebApplication1.Models;
 
@@ -6,26 +5,22 @@ namespace WebApplication1.Controllers;
 
 public class HomeController : Controller
 {
-    private readonly ILogger<HomeController> _logger;
-
-    public HomeController(ILogger<HomeController> logger)
-    {
-        _logger = logger;
-    }
-
+    // GET / — главная страница
+    [HttpGet]
     public IActionResult Index()
     {
-        return View();
-    }
+        var ip = HttpContext.Items["RealIp"]?.ToString() ?? "unknown";
+        var role = (Role)(HttpContext.Items["UserRole"] ?? Role.Client);
 
-    public IActionResult Privacy()
-    {
+        ViewBag.RealIp = ip;
+        ViewBag.UserRole = role;
+
         return View();
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        return View();
     }
 }
