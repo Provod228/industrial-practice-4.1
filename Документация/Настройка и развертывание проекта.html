@@ -15,6 +15,9 @@
             --warning-border: #f97316;
             --note-bg: #eff6ff;
             --note-border: #3b82f6;
+            --fig-bg: #f1f5f9;
+            --fig-border: #cbd5e1;
+            --fig-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -51,9 +54,51 @@
         pre code { background-color: transparent; color: inherit; padding: 0; }
         .note { background-color: var(--note-bg); border-left: 4px solid var(--note-border); padding: 15px; margin: 20px 0; border-radius: 0 4px 4px 0; }
         .warning { background-color: var(--warning-bg); border-left: 4px solid var(--warning-border); padding: 15px; margin: 20px 0; border-radius: 0 4px 4px 0; }
-        img.fig { max-width: 100%; height: auto; border: 1px solid #cbd5e1; border-radius: 6px; margin: 15px 0 5px; display: block; }
+
+        /* ===== Красивые картинки ===== */
+        figure {
+            margin: 28px 0 24px;
+            text-align: center;
+        }
+        figure a {
+            display: inline-block;
+            max-width: 100%;
+            cursor: zoom-in;
+        }
+        img.fig {
+            display: block;
+            width: 100%;
+            max-width: 820px;
+            max-height: 540px;
+            object-fit: contain;
+            margin: 0 auto;
+            padding: 10px;
+            background: var(--fig-bg);
+            border: 1px solid var(--fig-border);
+            border-radius: 10px;
+            box-shadow: var(--fig-shadow);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        img.fig:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+        }
+        figcaption {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #64748b;
+            font-style: italic;
+            line-height: 1.4;
+        }
+        figcaption code {
+            font-style: normal;
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        /* Заглушка, если картинка не загрузилась (через onerror) */
         .missing {
-            border: 2px dashed #cbd5e1; border-radius: 6px; padding: 30px; margin: 15px 0 5px;
+            border: 2px dashed #cbd5e1; border-radius: 10px; padding: 30px; margin: 15px 0 5px;
             text-align: center; color: #94a3b8; background: #f8fafc; font-size: 0.95em;
         }
         .missing code { background: #e2e8f0; color: #475569; }
@@ -80,8 +125,12 @@
         <code>C:\Program Files\Oracle\VirtualBox\drivers\network\netlwf\VBoxNetLwf.inf</code>
     </div>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222231435.png" alt="Рисунок 1.1.1 Свойства адаптера">
-    <div class="caption">Рисунок 1.1.1. Контекстное меню сетевого адаптера — вход в «Свойства» через <code>ncpa.cpl</code></div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222231435.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222231435.png" alt="Рисунок 1.1.1 Свойства адаптера">
+        </a>
+        <figcaption>Рисунок 1.1.1. Контекстное меню сетевого адаптера — вход в «Свойства» через <code>ncpa.cpl</code></figcaption>
+    </figure>
 
     <h3>1.2 ISO-образ Ubuntu-Server</h3>
     <p>Скачайте <strong>Ubuntu-Server 24.04 LTS</strong> (или 26.04 LTS) с <a href="https://ubuntu.com/download/server" target="_blank">официального сайта</a>. Размер файла .iso составляет около 3 ГБ.</p>
@@ -117,16 +166,23 @@ sudo apt install -y git</code></pre>
     <pre><code>ip addr show enp0s3</code></pre>
     <p>IP-адрес должен быть из подсети вашей локальной сети (например, <code>192.168.0.249</code>), а не <code>10.0.2.15</code> (это адрес NAT). Если вы видите <code>10.0.2.15</code>, вернитесь к настройкам сети ВМ и убедитесь, что выбран «Сетевой мост» и правильный физический адаптер.</p>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232159.png" alt="Рисунок 3.1.1 Проверка реального IP">
-    <div class="caption">Рисунок 3.1.1. IP <code>192.168.0.249</code> из локальной подсети — мост работает корректно</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232159.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232159.png" alt="Рисунок 3.1.1 Проверка реального IP">
+        </a>
+        <figcaption>Рисунок 3.1.1. IP <code>192.168.0.249</code> из локальной подсети — мост работает корректно</figcaption>
+    </figure>
 
     <p>Проверьте доступ в интернет:</p>
     <pre><code>ping -c 3 8.8.8.8</code></pre>
     <p>Успешный вывод должен выглядеть аналогично рисунку ниже.</p>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232335.png" alt="Рисунок 3.1.2. Успешный результат команды ping">
-
-    <div class="caption">Рисунок 3.1.2. Успешный результат команды ping</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232335.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232335.png" alt="Рисунок 3.1.2. Успешный результат команды ping">
+        </a>
+        <figcaption>Рисунок 3.1.2. Успешный результат команды ping</figcaption>
+    </figure>
 
     <h2>4. Установка Docker Engine и Docker Compose</h2>
     <p>Выполните в терминале следующие команды по порядку:</p>
@@ -157,13 +213,21 @@ sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin d
     <p>Проверка корректности установки:</p>
     <pre><code>sudo docker run hello-world</code></pre>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233026.png" alt="Рисунок 4.1 hello-world">
-    <div class="caption">Рисунок 4.1. Сообщение «Hello from Docker!» — демон работает корректно</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233026.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233026.png" alt="Рисунок 4.1 hello-world">
+        </a>
+        <figcaption>Рисунок 4.1. Сообщение «Hello from Docker!» — демон работает корректно</figcaption>
+    </figure>
 
     <pre><code>sudo docker compose version</code></pre>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233058.png" alt="Рисунок 4.2 compose version">
-    <div class="caption">Рисунок 4.2. Вывод версии Docker Compose (<code>v5.8.1</code>)</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233058.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233058.png" alt="Рисунок 4.2 compose version">
+        </a>
+        <figcaption>Рисунок 4.2. Вывод версии Docker Compose (<code>v5.8.1</code>)</figcaption>
+    </figure>
 
     <h3>4.1 Настройка зеркал Docker Hub</h3>
     <div class="note">
@@ -184,9 +248,12 @@ sudo systemctl restart docker</code></pre>
     <p>Проверка применения зеркал:</p>
     <pre><code>sudo docker info | grep -A10 "Registry Mirrors"</code></pre>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233635.png" alt="Список Registry Mirrors в выводе">
-
-    <div class="caption">Рисунок 4.3. Список Registry Mirrors в выводе <code>docker info</code></div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233635.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233635.png" alt="Список Registry Mirrors в выводе">
+        </a>
+        <figcaption>Рисунок 4.3. Список Registry Mirrors в выводе <code>docker info</code></figcaption>
+    </figure>
 
     <h2>5. Установка OpenSSH и перенос проекта</h2>
 
@@ -214,15 +281,22 @@ sudo ss -tlnp | grep :22</code></pre>
 sudo docker compose up -d --build</code></pre>
     <p>Эта команда собирает образы заново (если были изменения) и запускает все контейнеры, описанные в <code>docker-compose.yml</code>, в фоновом режиме.</p>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234809.png" alt="Рисунок 6.1 Успешная сборка">
-    <div class="caption">Рисунок 6.1. Успешная сборка: <code>clinic-app</code> (Built), <code>clinic-nginx</code> и <code>clinic-db</code> (Running/Healthy)</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234809.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234809.png" alt="Рисунок 6.1 Успешная сборка">
+        </a>
+        <figcaption>Рисунок 6.1. Успешная сборка: <code>clinic-app</code> (Built), <code>clinic-nginx</code> и <code>clinic-db</code> (Running/Healthy)</figcaption>
+    </figure>
 
     <p>Проверка статуса контейнеров:</p>
     <pre><code>sudo docker compose ps</code></pre>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234857.png" alt="Рисунок 6.2 Список запущенных контейнеров">
-
-    <div class="caption">Рисунок 6.2. Список запущенных контейнеров</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234857.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234857.png" alt="Рисунок 6.2 Список запущенных контейнеров">
+        </a>
+        <figcaption>Рисунок 6.2. Список запущенных контейнеров</figcaption>
+    </figure>
 
     <div class="note">
         <strong>База данных:</strong> все миграции выполняются автоматически при запуске (в <code>Program.cs</code>), ручное вмешательство в БД не требуется.
@@ -239,9 +313,12 @@ sudo docker compose up -d --build</code></pre>
         <strong>Важно о конфигурации Nginx:</strong> в файле <code>nginx.conf</code> параметр <code>upstream</code> должен указывать на <code>127.0.0.1:8080</code>, а не на <code>app:8080</code>. Поскольку Nginx в данном проекте работает в host-режиме, он не видит внутреннюю DNS-сеть Docker и не сможет разрешить имя сервиса <code>app</code>. Не меняйте это значение, иначе проксирование работать не будет.
     </div>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235112.png" alt="Рисунок 6.3. Успешный ответ от health-эндпоинта">
-
-    <div class="caption">Рисунок 6.3. Успешный ответ от health-эндпоинта</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235112.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235112.png" alt="Рисунок 6.3. Успешный ответ от health-эндпоинта">
+        </a>
+        <figcaption>Рисунок 6.3. Успешный ответ от health-эндпоинта</figcaption>
+    </figure>
 
     <h2>7. Проверка доступа с телефона и хоста (Windows)</h2>
 
@@ -262,19 +339,24 @@ sudo docker compose up -d --build</code></pre>
     <h3>7.1 Как добавить IP телефона</h3>
     <p>Зайдите в настройки Wi-Fi на телефоне, найдите раздел «IP-адрес» (или «Сведения о сети»). Там будет указан ваш локальный IP (например, <code>192.168.0.105</code>).</p>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235728.png" alt="Рисунок 7.1. Определение IP-адреса в настройках телефона">
-
-    <div class="caption">Рисунок 7.1. Определение IP-адреса в настройках телефона</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235728.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235728.png" alt="Рисунок 7.1. Определение IP-адреса в настройках телефона">
+        </a>
+        <figcaption>Рисунок 7.1. Определение IP-адреса в настройках телефона</figcaption>
+    </figure>
 
     <p>Перейдите в папку конфигурации Nginx и откройте файл:</p>
     <pre><code>cd ~/clinic/docker/nginx
 nano nginx.conf</code></pre>
     <p>Найдите блок с директивами <code>allow</code> и <code>deny</code> и добавьте свой IP:</p>
 
-    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235911.png" alt="Рисунок 7.2. Добавление IP в nginx.conf">
-
-
-    <div class="caption">Рисунок 7.2. Добавление IP в nginx.conf</div>
+    <figure>
+        <a href="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235911.png" target="_blank" rel="noopener">
+            <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235911.png" alt="Рисунок 7.2. Добавление IP в nginx.conf">
+        </a>
+        <figcaption>Рисунок 7.2. Добавление IP в nginx.conf</figcaption>
+    </figure>
 
     <p>Для сохранения в редакторе <code>nano</code>: нажмите <code>Ctrl + O</code>, затем <code>Enter</code>. Для выхода: <code>Ctrl + X</code>.</p>
 
