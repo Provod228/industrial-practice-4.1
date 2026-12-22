@@ -80,7 +80,7 @@
         <code>C:\Program Files\Oracle\VirtualBox\drivers\network\netlwf\VBoxNetLwf.inf</code>
     </div>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222231435.png?raw=true" alt="Рисунок 1.1.1 Свойства адаптера">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222231435.png" alt="Рисунок 1.1.1 Свойства адаптера">
     <div class="caption">Рисунок 1.1.1. Контекстное меню сетевого адаптера — вход в «Свойства» через <code>ncpa.cpl</code></div>
 
     <h3>1.2 ISO-образ Ubuntu-Server</h3>
@@ -117,15 +117,14 @@ sudo apt install -y git</code></pre>
     <pre><code>ip addr show enp0s3</code></pre>
     <p>IP-адрес должен быть из подсети вашей локальной сети (например, <code>192.168.0.249</code>), а не <code>10.0.2.15</code> (это адрес NAT). Если вы видите <code>10.0.2.15</code>, вернитесь к настройкам сети ВМ и убедитесь, что выбран «Сетевой мост» и правильный физический адаптер.</p>
 
-    <img class="fig" src="https://githubusercontent.com" alt="Рисунок 3.1.1 Проверка реального IP">
-
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232159.png" alt="Рисунок 3.1.1 Проверка реального IP">
     <div class="caption">Рисунок 3.1.1. IP <code>192.168.0.249</code> из локальной подсети — мост работает корректно</div>
 
     <p>Проверьте доступ в интернет:</p>
     <pre><code>ping -c 3 8.8.8.8</code></pre>
     <p>Успешный вывод должен выглядеть аналогично рисунку ниже.</p>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232335.png?raw=true" alt="Рисунок 3.1.2. Успешный результат команды ping">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232335.png" alt="Рисунок 3.1.2. Успешный результат команды ping">
 
     <div class="caption">Рисунок 3.1.2. Успешный результат команды ping</div>
 
@@ -158,12 +157,12 @@ sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin d
     <p>Проверка корректности установки:</p>
     <pre><code>sudo docker run hello-world</code></pre>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233026.png?raw=true" alt="Рисунок 4.1 hello-world">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233026.png" alt="Рисунок 4.1 hello-world">
     <div class="caption">Рисунок 4.1. Сообщение «Hello from Docker!» — демон работает корректно</div>
 
     <pre><code>sudo docker compose version</code></pre>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233058.png?raw=true" alt="Рисунок 4.2 compose version">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233058.png" alt="Рисунок 4.2 compose version">
     <div class="caption">Рисунок 4.2. Вывод версии Docker Compose (<code>v5.8.1</code>)</div>
 
     <h3>4.1 Настройка зеркал Docker Hub</h3>
@@ -185,7 +184,7 @@ sudo systemctl restart docker</code></pre>
     <p>Проверка применения зеркал:</p>
     <pre><code>sudo docker info | grep -A10 "Registry Mirrors"</code></pre>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233635.png?raw=true" alt="Список Registry Mirrors в выводе">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233635.png" alt="Список Registry Mirrors в выводе">
 
     <div class="caption">Рисунок 4.3. Список Registry Mirrors в выводе <code>docker info</code></div>
 
@@ -215,13 +214,13 @@ sudo ss -tlnp | grep :22</code></pre>
 sudo docker compose up -d --build</code></pre>
     <p>Эта команда собирает образы заново (если были изменения) и запускает все контейнеры, описанные в <code>docker-compose.yml</code>, в фоновом режиме.</p>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234809.png?raw=true" alt="Рисунок 6.1 Успешная сборка">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234809.png" alt="Рисунок 6.1 Успешная сборка">
     <div class="caption">Рисунок 6.1. Успешная сборка: <code>clinic-app</code> (Built), <code>clinic-nginx</code> и <code>clinic-db</code> (Running/Healthy)</div>
 
     <p>Проверка статуса контейнеров:</p>
     <pre><code>sudo docker compose ps</code></pre>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234857.png?raw=true" alt="Рисунок 6.2 Список запущенных контейнеров">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234857.png" alt="Рисунок 6.2 Список запущенных контейнеров">
 
     <div class="caption">Рисунок 6.2. Список запущенных контейнеров</div>
 
@@ -240,7 +239,7 @@ sudo docker compose up -d --build</code></pre>
         <strong>Важно о конфигурации Nginx:</strong> в файле <code>nginx.conf</code> параметр <code>upstream</code> должен указывать на <code>127.0.0.1:8080</code>, а не на <code>app:8080</code>. Поскольку Nginx в данном проекте работает в host-режиме, он не видит внутреннюю DNS-сеть Docker и не сможет разрешить имя сервиса <code>app</code>. Не меняйте это значение, иначе проксирование работать не будет.
     </div>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235112.png?raw=true" alt="Рисунок 6.3. Успешный ответ от health-эндпоинта">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235112.png" alt="Рисунок 6.3. Успешный ответ от health-эндпоинта">
 
     <div class="caption">Рисунок 6.3. Успешный ответ от health-эндпоинта</div>
 
@@ -263,7 +262,7 @@ sudo docker compose up -d --build</code></pre>
     <h3>7.1 Как добавить IP телефона</h3>
     <p>Зайдите в настройки Wi-Fi на телефоне, найдите раздел «IP-адрес» (или «Сведения о сети»). Там будет указан ваш локальный IP (например, <code>192.168.0.105</code>).</p>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235728.png?raw=true" alt="Рисунок 7.1. Определение IP-адреса в настройках телефона">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235728.png" alt="Рисунок 7.1. Определение IP-адреса в настройках телефона">
 
     <div class="caption">Рисунок 7.1. Определение IP-адреса в настройках телефона</div>
 
@@ -272,7 +271,7 @@ sudo docker compose up -d --build</code></pre>
 nano nginx.conf</code></pre>
     <p>Найдите блок с директивами <code>allow</code> и <code>deny</code> и добавьте свой IP:</p>
 
-    <img class="fig" src="https://githubusercontent.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235911.png?raw=true" alt="Рисунок 7.2. Добавление IP в nginx.conf">
+    <img class="fig" src="https://raw.githubusercontent.com/Provod228/industrial-practice-4.1/main/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235911.png" alt="Рисунок 7.2. Добавление IP в nginx.conf">
 
 
     <div class="caption">Рисунок 7.2. Добавление IP в nginx.conf</div>
