@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Гайд по развёртыванию проекта (Ubuntu + Docker)</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --code-bg: #1e293b;
+            --code-text: #e2e8f0;
+            --warning-bg: #fff7ed;
+            --warning-border: #f97316;
+            --note-bg: #eff6ff;
+            --note-border: #3b82f6;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h1 { color: var(--primary-color); border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        h2 { color: #334155; margin-top: 30px; border-left: 4px solid var(--primary-color); padding-left: 10px; }
+        h3 { color: #475569; margin-top: 25px; }
+        p, li { font-size: 16px; }
+        code {
+            background-color: #f1f5f9; color: #be185d; padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background-color: var(--code-bg); color: var(--code-text); padding: 15px;
+            border-radius: 6px; overflow-x: auto;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.9em; line-height: 1.5;
+        }
+        pre code { background-color: transparent; color: inherit; padding: 0; }
+        .note { background-color: var(--note-bg); border-left: 4px solid var(--note-border); padding: 15px; margin: 20px 0; border-radius: 0 4px 4px 0; }
+        .warning { background-color: var(--warning-bg); border-left: 4px solid var(--warning-border); padding: 15px; margin: 20px 0; border-radius: 0 4px 4px 0; }
+        img.fig { max-width: 100%; height: auto; border: 1px solid #cbd5e1; border-radius: 6px; margin: 15px 0 5px; display: block; }
+        .missing {
+            border: 2px dashed #cbd5e1; border-radius: 6px; padding: 30px; margin: 15px 0 5px;
+            text-align: center; color: #94a3b8; background: #f8fafc; font-size: 0.95em;
+        }
+        .missing code { background: #e2e8f0; color: #475569; }
+        .caption { text-align: center; font-size: 0.9em; color: #64748b; margin: 0 0 20px; font-style: italic; }
+        a { color: var(--primary-color); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Гайд по развёртыванию проекта</h1>
+    <p>Данное руководство описывает процесс подготовки хоста, создания виртуальной машины, установки Docker и запуска проекта с настройкой контроля доступа.</p>
+
+    <h2>1. Подготовка хоста и скачивание инструментов</h2>
+
+    <h3>1.1 VirtualBox</h3>
+    <p>Для начала работы скачайте VirtualBox с <a href="https://www.virtualbox.org/wiki/Downloads" target="_blank">официального сайта</a> и установите его от имени администратора. После установки обязательно перезагрузите ПК.</p>
+
+    <div class="warning">
+        <strong>Важно:</strong> при установке отметьте компонент <strong>Networking → VirtualBox NDIS6 Bridged Networking Driver</strong>.
+        Если после установки в настройках сети ВМ поле «Имя» пустое, значит драйвер не привязан. Установите его вручную:
+        <code>Win + R</code> → <code>ncpa.cpl</code> → правый клик по активному адаптеру → <strong>Свойства</strong> → <strong>Установить</strong> → <strong>Служба</strong> → <strong>Добавить</strong> → <strong>Обзор</strong> → укажите путь:
+        <code>C:\Program Files\Oracle\VirtualBox\drivers\network\netlwf\VBoxNetLwf.inf</code>
+    </div>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222231435.png" alt="Рисунок 1.1.1 Свойства адаптера">
+    <div class="caption">Рисунок 1.1.1. Контекстное меню сетевого адаптера — вход в «Свойства» через <code>ncpa.cpl</code></div>
+
+    <h3>1.2 ISO-образ Ubuntu-Server</h3>
+    <p>Скачайте <strong>Ubuntu-Server 24.04 LTS</strong> (или 26.04 LTS) с <a href="https://ubuntu.com/download/server" target="_blank">официального сайта</a>. Размер файла .iso составляет около 3 ГБ.</p>
+
+    <h3>1.3 Установка Git</h3>
+    <pre><code>sudo apt update
+sudo apt install -y git</code></pre>
+
+    <h2>2. Создание виртуальной машины</h2>
+    <ol>
+        <li>Откройте VirtualBox → <strong>Создать</strong>.</li>
+        <li><strong>Имя:</strong> <code>Ubuntu-Clinic</code>, <strong>Тип:</strong> Linux, <strong>Версия:</strong> Ubuntu (64-bit).</li>
+        <li><strong>Оперативная память:</strong> <strong>4096 МБ</strong> (минимум 2048 МБ, рекомендуется 4096 МБ).</li>
+        <li><strong>Жёсткий диск:</strong> <strong>VDI</strong>, динамический, <strong>25–30 ГБ</strong> (минимум 20 ГБ).</li>
+        <li><strong>Процессор:</strong> <strong>2 ядра</strong> (вкладка «Система» → «Процессор»).</li>
+        <li><strong>Сеть (Адаптер 1):</strong>
+            <ul>
+                <li>Тип подключения: <strong>Сетевой мост (Bridged Adapter)</strong>.</li>
+                <li>Имя: выберите физическую сетевую карту хоста (через которую есть интернет).</li>
+                <li>Тип адаптера: <strong>Intel PRO/1000 MT Desktop (82540EM)</strong>.</li>
+                <li>Поставьте галочку «Подключить виртуальный кабель».</li>
+            </ul>
+        </li>
+        <li><strong>Носители:</strong> в виртуальном приводе оптических дисков выберите скачанный <code>.iso</code> файл.</li>
+        <li>Сохраните настройки и запустите ВМ.</li>
+    </ol>
+
+    <h2>3. Установка Ubuntu-Server</h2>
+    <p>Процесс установки максимально автоматизирован. Следуйте подсказкам установщика. Стандартное имя пользователя, если вы его не меняли: <code>vboxuser</code>.</p>
+
+    <h3>3.1 Проверка сети</h3>
+    <p>Введите в терминал команду:</p>
+    <pre><code>ip addr show enp0s3</code></pre>
+    <p>IP-адрес должен быть из подсети вашей локальной сети (например, <code>192.168.0.249</code>), а не <code>10.0.2.15</code> (это адрес NAT). Если вы видите <code>10.0.2.15</code>, вернитесь к настройкам сети ВМ и убедитесь, что выбран «Сетевой мост» и правильный физический адаптер.</p>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232159.png" alt="Рисунок 3.1.1 Проверка реального IP">
+    <div class="caption">Рисунок 3.1.1. IP <code>192.168.0.249</code> из локальной подсети — мост работает корректно</div>
+
+    <p>Проверьте доступ в интернет:</p>
+    <pre><code>ping -c 3 8.8.8.8</code></pre>
+    <p>Успешный вывод должен выглядеть аналогично рисунку ниже.</p>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222232335.png" alt="Рисунок 3.1.2. Успешный результат команды ping">
+
+    <div class="caption">Рисунок 3.1.2. Успешный результат команды ping</div>
+
+    <h2>4. Установка Docker Engine и Docker Compose</h2>
+    <p>Выполните в терминале следующие команды по порядку:</p>
+    <pre><code># 1. Обновление списка пакетов
+sudo apt update
+
+# 2. Установка утилит для работы с HTTPS-репозиториями
+sudo apt install -y ca-certificates curl
+
+# 3. Создание директории для ключей
+sudo install -m 0755 -d /etc/apt/keyrings
+
+# 4. Скачивание официального PGP-ключа Docker
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+
+# 5. Настройка прав доступа для чтения ключа
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# 6. Добавление репозитория Docker в список источников (для Ubuntu 24.04 noble)
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" | sudo tee /etc/apt/sources.list.d/docker.list
+
+# 7. Повторное обновление списка пакетов с учётом нового репозитория
+sudo apt update
+
+# 8. Установка компонентов Docker
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</code></pre>
+
+    <p>Проверка корректности установки:</p>
+    <pre><code>sudo docker run hello-world</code></pre>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233026.png" alt="Рисунок 4.1 hello-world">
+    <div class="caption">Рисунок 4.1. Сообщение «Hello from Docker!» — демон работает корректно</div>
+
+    <pre><code>sudo docker compose version</code></pre>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233058.png" alt="Рисунок 4.2 compose version">
+    <div class="caption">Рисунок 4.2. Вывод версии Docker Compose (<code>v5.8.1</code>)</div>
+
+    <h3>4.1 Настройка зеркал Docker Hub</h3>
+    <div class="note">
+        <strong>Примечание:</strong> В некоторых регионах скорость скачивания образов может быть урезана. Для решения этой проблемы используются зеркала (те же данные, но с других хостов).
+    </div>
+    <pre><code># 1. Создание директории
+sudo mkdir -p /etc/docker
+
+# 2. Создание конфигурационного файла с зеркалами (одной строкой, без heredoc)
+echo '{"registry-mirrors":["https://docker.m.daocloud.io","https://docker.1panel.live","https://docker.1ms.run","https://docker.xuanyuan.me"]}' | sudo tee /etc/docker/daemon.json
+
+# 3. Перезагрузка конфигурации systemd
+sudo systemctl daemon-reload
+
+# 4. Перезапуск службы Docker для применения настроек
+sudo systemctl restart docker</code></pre>
+
+    <p>Проверка применения зеркал:</p>
+    <pre><code>sudo docker info | grep -A10 "Registry Mirrors"</code></pre>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222233635.png" alt="Список Registry Mirrors в выводе">
+
+    <div class="caption">Рисунок 4.3. Список Registry Mirrors в выводе <code>docker info</code></div>
+
+    <h2>5. Установка OpenSSH и перенос проекта</h2>
+
+    <h3>5.1 Настройка SSH-сервера на ВМ</h3>
+    <pre><code># Установка SSH-сервера
+sudo apt install -y openssh-server
+
+# Запуск службы
+sudo systemctl start ssh
+
+# Добавление в автозагрузку
+sudo systemctl enable ssh
+
+# Проверка прослушивания 22-го порта
+sudo ss -tlnp | grep :22</code></pre>
+
+    <h3>5.2 Клонирование проекта</h3>
+    <pre><code>git clone https://github.com/Provod228/industrial-practice-4.1.git clinic</code></pre>
+    <div class="note">
+        Если репозиторий приватный, Git запросит username и password. В качестве пароля необходимо использовать <strong>Personal Access Token</strong>, созданный в настройках GitHub.
+    </div>
+
+    <h2>6. Запуск проекта</h2>
+    <pre><code>cd ~/clinic
+sudo docker compose up -d --build</code></pre>
+    <p>Эта команда собирает образы заново (если были изменения) и запускает все контейнеры, описанные в <code>docker-compose.yml</code>, в фоновом режиме.</p>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234809.png" alt="Рисунок 6.1 Успешная сборка">
+    <div class="caption">Рисунок 6.1. Успешная сборка: <code>clinic-app</code> (Built), <code>clinic-nginx</code> и <code>clinic-db</code> (Running/Healthy)</div>
+
+    <p>Проверка статуса контейнеров:</p>
+    <pre><code>sudo docker compose ps</code></pre>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222234857.png" alt="Рисунок 6.2 Список запущенных контейнеров">
+
+    <div class="caption">Рисунок 6.2. Список запущенных контейнеров</div>
+
+    <div class="note">
+        <strong>База данных:</strong> все миграции выполняются автоматически при запуске (в <code>Program.cs</code>), ручное вмешательство в БД не требуется.
+    </div>
+
+    <p>Проверка работоспособности веб-приложения:</p>
+    <pre><code>curl http://127.0.0.1/health</code></pre>
+
+    <div class="warning">
+        <strong>Если команда возвращает ошибку 403 Forbidden:</strong> это значит, что <code>127.0.0.1</code> не добавлен в список разрешённых в <code>nginx.conf</code>. Убедитесь, что там есть строка <code>allow 127.0.0.1;</code>, и перезапустите Nginx.
+    </div>
+
+    <div class="note">
+        <strong>Важно о конфигурации Nginx:</strong> в файле <code>nginx.conf</code> параметр <code>upstream</code> должен указывать на <code>127.0.0.1:8080</code>, а не на <code>app:8080</code>. Поскольку Nginx в данном проекте работает в host-режиме, он не видит внутреннюю DNS-сеть Docker и не сможет разрешить имя сервиса <code>app</code>. Не меняйте это значение, иначе проксирование работать не будет.
+    </div>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235112.png" alt="Рисунок 6.3. Успешный ответ от health-эндпоинта">
+
+    <div class="caption">Рисунок 6.3. Успешный ответ от health-эндпоинта</div>
+
+    <h2>7. Проверка доступа с телефона и хоста (Windows)</h2>
+
+    <div class="warning">
+        <strong>Двухуровневая система безопасности:</strong><br>
+        1. <strong>Nginx (allow/deny):</strong> отсекает запросы на сетевом уровне ещё до того, как они дойдут до приложения. Если IP нет в списке <code>allow</code>, Nginx вернёт <code>403 Forbidden</code>.<br>
+        2. <strong>Приложение (IpRoleMiddleware):</strong> если Nginx пропустил запрос, приложение проверяет таблицу <code>IpAccesses</code> и назначает роль (Administrator, Client или Forbidden).
+    </div>
+
+    <p>По умолчанию доступ к админке с самой виртуальной машины (<code>http://127.0.0.1/Admin</code>) уже настроен: правило <code>127.0.0.1 → Administrator</code> добавляется автоматически при первом запуске.</p>
+
+    <p>Для доступа с <strong>телефона</strong> или <strong>хоста (Windows)</strong> необходимо выполнить два шага:</p>
+    <ol>
+        <li>Добавить IP-адрес устройства в список <code>allow</code> в файле <code>nginx.conf</code>.</li>
+        <li>Добавить этот же IP-адрес в таблицу <code>/Admin/IpAccess</code> (через интерфейс админки), указав нужную роль и TTL (при необходимости).</li>
+    </ol>
+
+    <h3>7.1 Как добавить IP телефона</h3>
+    <p>Зайдите в настройки Wi-Fi на телефоне, найдите раздел «IP-адрес» (или «Сведения о сети»). Там будет указан ваш локальный IP (например, <code>192.168.0.105</code>).</p>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235728.png" alt="Рисунок 7.1. Определение IP-адреса в настройках телефона">
+
+    <div class="caption">Рисунок 7.1. Определение IP-адреса в настройках телефона</div>
+
+    <p>Перейдите в папку конфигурации Nginx и откройте файл:</p>
+    <pre><code>cd ~/clinic/docker/nginx
+nano nginx.conf</code></pre>
+    <p>Найдите блок с директивами <code>allow</code> и <code>deny</code> и добавьте свой IP:</p>
+
+    <img class="fig" src="https://github.com/Provod228/industrial-practice-4.1/blob/575b36ceb3ae9471d2843262ea6ecfacf48db320/%D0%A1%D0%BA%D1%80%D0%B8%D0%BD%D1%88%D0%BE%D1%82%D1%8B/Pasted%20image%2020261222235911.png" alt="Рисунок 7.2. Добавление IP в nginx.conf">
+
+
+    <div class="caption">Рисунок 7.2. Добавление IP в nginx.conf</div>
+
+    <p>Для сохранения в редакторе <code>nano</code>: нажмите <code>Ctrl + O</code>, затем <code>Enter</code>. Для выхода: <code>Ctrl + X</code>.</p>
+
+    <p>Обязательно перезапустите контейнер Nginx для применения изменений:</p>
+    <pre><code>sudo docker compose restart nginx</code></pre>
+
+    <div class="note">
+        <strong>Внимание:</strong> стартовые записи в файле <code>Program.cs</code> (например, для <code>192.168.0.213</code> или <code>192.168.0.180</code>) приведены исключительно как пример для конкретной тестовой сети. При развёртывании проекта в другой сети эти IP не совпадут с вашими. Обязательно добавьте актуальный IP вашего хоста (Windows) через веб-интерфейс <code>/Admin/IpAccess</code> с ролью <strong>Administrator</strong>, иначе вы получите роль Client по умолчанию или ошибку 403.
+    </div>
+
+</div>
+
+</body>
+</html>
