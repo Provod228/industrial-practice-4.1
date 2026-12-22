@@ -31,25 +31,25 @@
 
 <table class="table table-sm table-striped">
     <thead>
-        <tr>
-            <th>Время</th>
-            <th>IP</th>
-            <th>Действие</th>
-            <th>Детали</th>
-            <th>Код</th>
-        </tr>
+    <tr>
+        <th>Время</th>
+        <th>IP</th>
+        <th>Действие</th>
+        <th>Детали</th>
+        <th>Код</th>
+    </tr>
     </thead>
     <tbody>
-        @foreach (var entry in Model)
-        {
-            <tr>
-                <td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
-                <td>@entry.IpAddress</td>
-                <td>@entry.Action</td>
-                <td>@entry.Details</td>
-                <td>@entry.StatusCode</td>
-            </tr>
-        }
+    @foreach (var entry in Model)
+    {
+        <tr>
+            <td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td>@entry.IpAddress</td>
+            <td>@entry.Action</td>
+            <td>@entry.Details</td>
+            <td>@entry.StatusCode</td>
+        </tr>
+    }
     </tbody>
 </table>
 
