@@ -247,3 +247,4 @@ C:\Users\Profo\RiderProjects\WebApplication1\WebApplication1\bin\Debug\net8.0\zh
 C:\Users\Profo\RiderProjects\WebApplication1\WebApplication1\obj\Debug\net8.0\WebApplication1.csproj.AssemblyReference.cache
 C:\Users\Profo\RiderProjects\WebApplication1\WebApplication1\obj\Debug\net8.0\WebApplication1.sourcelink.json
 C:\Users\Profo\RiderProjects\WebApplication1\WebApplication1\obj\Debug\net8.0\WebAppli.7D14BD69.Up2Date
+C:\Users\Profo\RiderProjects\WebApplication1\WebApplication1\bin\Debug\net8.0\data.xlsx
