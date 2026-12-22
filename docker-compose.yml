@@ -29,6 +29,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Docker
       - ASPNETCORE_URLS=http://+:8080
       - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+      - TZ=Europe/Moscow
       - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=clinic;Username=clinic;Password=${DB_PASSWORD:-SuperSecret123}
     depends_on:
       db:

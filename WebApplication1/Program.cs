@@ -26,6 +26,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<DoctorService>();
+builder.Services.AddScoped<SlotService>();
 builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<IpAccessService>();
 builder.Services.AddScoped<AuditLogService>();
