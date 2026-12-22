@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
 using WebApplication1.Middleware;
 using WebApplication1.Models;
+using WebApplication1.Services;
+using IpAccess = WebApplication1.Models.IpAccess;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +25,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<DoctorService>();
+builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<IpAccessService>();
+builder.Services.AddScoped<AuditLogService>();
 
 var app = builder.Build();
 

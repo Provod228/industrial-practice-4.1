@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
 using WebApplication1.Models;
+using WebApplication1.Services;
 
 namespace WebApplication1.Controllers;
 
@@ -10,7 +11,13 @@ public class AdminController : Controller
 {
     private readonly ApplicationDbContext _db;
 
-    public AdminController(ApplicationDbContext db) => _db = db;
+    private readonly AuditLogService _audit;
+
+    public AdminController(ApplicationDbContext db, AuditLogService audit)
+    {
+        _db = db;
+        _audit = audit;
+    }
 
     private IActionResult? CheckAdmin()
     {
@@ -34,7 +41,7 @@ public class AdminController : Controller
         ViewBag.AppointmentsCount = await _db.Appointments.CountAsync();
         ViewBag.ActiveAppointments = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Active);
         ViewBag.IpRulesCount = await _db.IpAccesses.CountAsync();
-        ViewBag.AuditEntriesCount = await _db.AuditLogs.CountAsync();
+        ViewBag.AuditEntriesCount = await _audit.CountAsync();
 
         return View();
     }
@@ -353,17 +360,7 @@ public class AdminController : Controller
     {
         if (CheckAdmin() is { } r) return r;
 
-        var query = _db.AuditLogs.AsQueryable();
-        if (!string.IsNullOrEmpty(ipFilter))
-            query = query.Where(x => x.IpAddress.Contains(ipFilter));
-        if (!string.IsNullOrEmpty(actionFilter))
-            query = query.Where(x => x.Action.Contains(actionFilter));
-        if (dateFrom.HasValue)
-            query = query.Where(x => x.CreatedAt >= dateFrom.Value);
-        if (dateTo.HasValue)
-            query = query.Where(x => x.CreatedAt <= dateTo.Value.AddDays(1));
-
-        var logs = await query.OrderByDescending(x => x.CreatedAt).Take(500).ToListAsync();
+        var logs = await _audit.GetLogsAsync(ipFilter, actionFilter, dateFrom, dateTo);
 
         ViewBag.IpFilter = ipFilter;
         ViewBag.ActionFilter = actionFilter;

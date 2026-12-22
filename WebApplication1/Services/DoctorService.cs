@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel;
+using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
 using WebApplication1.Models;
 
@@ -7,6 +8,7 @@ namespace WebApplication1.Services;
 public class DoctorService
 {
     private readonly ApplicationDbContext _context;
+    private const string SheetName = "Врачи";
 
     public DoctorService(ApplicationDbContext context)
     {
@@ -15,16 +17,20 @@ public class DoctorService
 
     private List<string> ValidateDoctor(Doctor doctor)
     {
-        var errors = new List<string>();
+        List<string> errors = new List<string>();
 
         if (string.IsNullOrWhiteSpace(doctor.Id))
+        {
             errors.Add("Не указан ID врача.");
-
+        }
         if (string.IsNullOrWhiteSpace(doctor.FullName))
+        {
             errors.Add("Не указано ФИО врача.");
-
+        }
         if (string.IsNullOrWhiteSpace(doctor.Office))
+        {
             errors.Add("Не указан кабинет.");
+        }
 
         string[] specialities =
         {
@@ -37,7 +43,9 @@ public class DoctorService
         
         // Проверяет, есть нужная специальность, для этой поликлиники
         if (!specialities.Contains(doctor.Speciality))
+        {
             errors.Add($"Недопустимая специальность: {doctor.Speciality}.");
+        }
 
         return errors;
     }
@@ -50,7 +58,7 @@ public class DoctorService
     private (List<Doctor>, List<string>) Parsing(string filePath)
     {
         using XLWorkbook workbook = new XLWorkbook(filePath);
-        var worksheet = workbook.Worksheet("Врачи");
+        IXLWorksheet worksheet = workbook.Worksheet(SheetName);
 
         List<Doctor> doctors = new List<Doctor>();
         int lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 4;
@@ -67,9 +75,19 @@ public class DoctorService
                 Id = worksheet.Cell(row, 2).GetString().Trim(),
                 FullName = worksheet.Cell(row, 3).GetString().Trim(),
                 Speciality = worksheet.Cell(row, 4).GetString().Trim(),
-                Office = worksheet.Cell(row, 5).GetString().Trim(),
-                OfficeDays = ParseOfficeDays(worksheet.Cell(row, 6).GetString().Trim())
+                Office = worksheet.Cell(row, 5).GetString().Trim()
             };
+            
+            try
+            {
+                doctor.OfficeDays = ParseOfficeDays(
+                    worksheet.Cell(row, 6).GetString().Trim());
+            }
+            catch (FormatException ex)
+            {
+                errors.Add($"Строка {row}: {ex.Message}");
+                continue;
+            }
                 
             List<string> validationErrors = ValidateDoctor(doctor);
 
@@ -108,7 +126,7 @@ public class DoctorService
             DayOfWeek.Sunday
         };
 
-        var result = new List<DayOfWeek>();
+        List<DayOfWeek> result = new List<DayOfWeek>();
 
         // Приводим разные виды тире к обычному дефису.
         value = value.Replace('–', '-').Replace('—', '-');
@@ -140,9 +158,33 @@ public class DoctorService
     public async Task<(int Saved, List<string> Errors)> ImportAsync(
         string filePath)
     {
-        (List<Doctor> Doctors, List<string> Errors) result = Parsing(filePath);
-        _context.Doctors.AddRange(result.Doctors);
+        (List<Doctor> Doctors, List<string> Errors) result =
+            Parsing(filePath);
+
+        HashSet<string> existingIds = (await _context.Doctors
+                .AsNoTracking()
+                .Select(d => d.Id)
+                .ToListAsync())
+            .ToHashSet();
+
+        List<Doctor> toSave = new List<Doctor>();
+
+        foreach (Doctor doctor in result.Doctors)
+        {
+            if (existingIds.Contains(doctor.Id))
+            {
+                result.Errors.Add(
+                    $"Врач {doctor.Id}: запись уже существует в БД.");
+
+                continue;
+            }
+
+            toSave.Add(doctor);
+        }
+
+        _context.Doctors.AddRange(toSave);
         await _context.SaveChangesAsync();
-        return (result.Doctors.Count, result.Errors);
+
+        return (toSave.Count, result.Errors);
     }
 }
