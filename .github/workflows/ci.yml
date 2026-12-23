@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore WebApplication1/WebApplication1.csproj
+
+      - name: Build
+        run: dotnet build WebApplication1/WebApplication1.csproj --no-restore -c Release
+
+      - name: Test
+        run: dotnet test WebApplication1.Tests/WebApplication1.Tests.csproj --no-restore --verbosity normal
