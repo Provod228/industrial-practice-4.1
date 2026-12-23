@@ -21,11 +21,8 @@
 11. Тесты
 12. CI (GitHub Actions)
 13. Runbook: смена IP телефона
-14. Сценарий демонстрации на защите
-15. Известные ограничения
-16. Команда
 
-# Возможности
+# 1. Возможности
 
 - **Клиент (телефон, IP из белого списка):**
     
@@ -97,7 +94,7 @@
         
     - xUnit-тесты: юнит + интеграционные (Testcontainers PostgreSQL).
  
-## Стек технологий
+## 2. Стек технологий
 
 |Компонент|Технология|
 |---|---|
@@ -111,7 +108,7 @@
 |CI|GitHub Actions (`actions/checkout@v4`, `actions/setup-dotnet@v4`)|
 |Виртуализация |VirtualBox + Ubuntu Server 26.04 LTS (Bridged Adapter)|
 
-# Архитектура
+# 3. Архитектура
 **Поток запроса:**
 
 1. Клиент обращается к `http://<IP_VM>:80`.
@@ -141,11 +138,11 @@
 При этом `app` остаётся в bridge-сети и публикует порт `8080:8080` на хост; nginx проксирует на `127.0.0.1:8080` (в `upstream` нельзя использовать имя `app`, 
 так как host-режим не видит Docker DNS).
 
-# Структура проекта
+# 4. Структура проекта
 
 <img width="285" height="1175" alt="image" src="https://github.com/user-attachments/assets/4f337979-e114-4611-8143-4b0e00850b16" />
 
-# Быстрый страрт
+# 5. Быстрый страрт
 
 ### 1. Клонирование
 ```bash
@@ -196,10 +193,10 @@ sudo docker compose down
 ```
 Данные БД сохраняются в volume pgdata.
 
-# Развёртывание на VirtualBox (подробно)
+# 6. Развёртывание на VirtualBox (подробно)
 Подробно об этом можно почитать по этой ссылке -> [Клик](https://github.com/Provod228/industrial-practice-4.1/blob/main/%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F/%D0%9D%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%B8%20%D1%80%D0%B0%D0%B7%D0%B2%D0%B5%D1%80%D1%82%D1%8B%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.html)
 
-# Значение ролей
+# 7. Значение ролей
 ```c#
 public enum Role
 {
@@ -263,7 +260,7 @@ public enum Role
 
 IP телефона и «соседа» добавляются вручную через `/Admin/IpAccess`, так как IP телефона меняется по DHCP.
 
-# Импорт Excel
+# 8. Импорт Excel
 
 ### Формат файла
 
@@ -310,7 +307,7 @@ IP телефона и «соседа» добавляются вручную ч
 
 Импорт сначала собирает все ошибки в список, затем одним сохранением записывает данные, ошибки и запись о запуске; для «Записей» и «IP-доступа» добавлена транзакция с блокировкой таблицы, чтобы параллельные импорты не создавали дубликаты. 
 
-# Конкурентная защита слота
+# 9. Конкурентная защита слота
 
 ### Проблема
 
@@ -363,11 +360,127 @@ sudo docker compose exec db psql -U clinic -d clinic -c "SELECT COUNT(*) FROM \"
 <img width="952" height="195" alt="image" src="https://github.com/user-attachments/assets/5320e667-23d6-4410-ab8d-9c7407f782ee" />
 
 Ожидается **1**
-5. Ожидается одна CREATE_APPOINTMENT и одна CREATE_APPOINTMENT_FAILED (capacity full).
+
+5. Ожидается одна CREATE_APPOINTMENT и одна CREATE_APPOINTMENT_FAILED (capacity full).  (У меня две, потому что до этого тестил)
 ```bash
 sudo docker compose exec db psql -U clinic -d clinic -c "SELECT \"Action\", \"Details\", \"StatusCode\" FROM \"AuditLogs\" WHERE \"Action\" LIKE 'CREATE_APPOINTMENT%' AND \"Details\" LIKE 'slot=С-106%' ORDER BY \"CreatedAt\" DESC LIMIT 4;"
 ```
 <img width="957" height="275" alt="image" src="https://github.com/user-attachments/assets/fdac3836-02cf-4ddd-b9e8-93099fe10838" />
+
+# 10. Аудит и безопасность
+
+### Аудит
+
+- `AuditMiddleware`:
+    
+    - вызывает `_next(context)`, фиксирует `statusCode`;
+        
+    - в `finally` создаёт отдельный scope (`IServiceScopeFactory`), получает `AuditLogService`, пишет запись:
+        
+        - `IpAddress` — `context.Items["RealIp"]` (из `IpRoleMiddleware`) или `RemoteIpAddress`;
+            
+        - `Action` — `context.Items["AuditAction"]` (устанавливается контроллерами через `SetAudit`) или `"{Method} {Path}"`;
+            
+        - `Details` — `context.Items["AuditDetails"]`;
+            
+        - `StatusCode`, `CreatedAt = UtcNow`.
+            
+- Контроллеры (`AdminController`, `BookingController`) вызывают `SetAudit("ADD_IP", "ip=..., role=...")`, `SetAudit("CREATE_APPOINTMENT", "slot=..., patient=...")` и т.д.
+    
+- `AuditMiddleware` не логирует статику? В текущей версии — логирует всё; при необходимости можно добавить фильтр по путям (`/css`, `/lib`, `/js`, `/favicon`, `/health`, `/debug`).
+    
+- Страница `/Admin/Audit`: фильтр по IP, действию, `dateFrom`, `dateTo`, пагинация по 50 записей (`AdminController.Audit` через `_db.AuditLogs`).
+
+### Защита от подмены `X-Forwarded-For`
+
+- `Program.cs`:
+    
+    - `ForwardedHeaders = XForwardedFor | XForwardedProto`;
+        
+    - `KnownNetworks`: `172.16.0.0/12`, `192.168.0.0/16`, `10.0.0.0/8`;
+        
+    - `ForwardLimit = 1`.
+        
+- `nginx.conf`: `proxy_set_header X-Forwarded-For $remote_addr;` — nginx **заменяет** заголовок на реальный IP клиента.
+    
+- Проверка:
+```bash
+curl -i -H "X-Forwarded-For: 1.2.3.4" http://192.168.0.249/debug
+```
+<img width="960" height="242" alt="image" src="https://github.com/user-attachments/assets/8ef2de00-ff03-49d2-aef6-9318ce79d2af" />
+remoteIpAddress = реальный IP (например, 192.168.0.180), а не 1.2.3.4.
+
+```bash
+curl -i -H "X-Forwarded-For: 127.0.0.1" http://192.168.0.249/Admin
+```
+Если роль хоста Client — 403 Только для администратора; подмена 127.0.0.1 не даёт админку.
+<img width="826" height="157" alt="image" src="https://github.com/user-attachments/assets/d475cb53-e317-406d-a957-ce62f9b31c95" />
+
+### nginx allow/deny
+
+В nginx.conf
+```nginx
+allow 127.0.0.1;
+allow 192.168.0.180;
+allow 192.168.0.213;
+allow 192.168.0.105;
+deny all;
+```
+После правки — sudo docker compose restart nginx (или up -d --force-recreate nginx), иначе nginx продолжит работать со старым конфигом в памяти.
+
+# 11. Тесты
+
+В проекте есть юнит-тесты и интеграционные тесты. Юнит-тесты проверяют импорт врачей: при некорректных днях приёма строка попадает в отчёт ошибок, а следующий врач сохраняется. Отдельно проверяется, что повторный импорт врача не создаёт дубликат и фиксирует ошибку.
+
+Для слотов проверяется, что пересекающиеся интервалы отклоняются, а соседние по времени допускаются. Также проверяется, что слот с несуществующим врачом отклоняется, а слот, пересекающийся с уже сохранённым в базе, не добавляется. Ещё один тест проверяет, что на странице свободных слотов остаются только свободные и неотменённые слоты.
+
+Для middleware проверяется, что адрес с ролью «Запрещён» получает 403 и запрос не идёт дальше, а после истечения TTL роль администратора понижается до клиента.
+
+Интеграционные тесты поднимают PostgreSQL в контейнере и проверяют два параллельных импорта записей на слот с вместимостью один: сохраняется ровно одна запись, вторая попадает в отчёт как агрегатное нарушение. Также проверяется импорт IP-правил: правило с нулевым TTL отклоняется, а правило с положительным TTL сохраняется и получает корректное время истечения. Итого восемь юнит-тестов и два интеграционных.
+
+
+### Запуск
+
+Через .NET SDK:
+```bash
+cd WebApplication1.Tests
+dotnet test --logger "console;verbosity=detailed"
+```
+<img width="942" height="636" alt="image" src="https://github.com/user-attachments/assets/9f2e2113-1796-4c07-9090-417f2e52785d" />
+
+Только юнит-тесты (без Testcontainers):
+```bash
+dotnet test --filter "Category!=Integration"
+```
+<img width="928" height="319" alt="image" src="https://github.com/user-attachments/assets/e1ac5222-eabb-4aa9-8426-2fd5490dc3fc" />
+
+# 12. CI (GitHub Actions)
+
+Workflow: .github/workflows/ci.yml. Запускается на push и pull_request в main/master.
+<img width="1215" height="603" alt="image" src="https://github.com/user-attachments/assets/840b2c22-05b9-4e8d-9e52-550ee17e4773" />
+
+# 13. Runbook: смена IP телефона
+
+Также можно посмотреть тут -> [Клик](https://github.com/Provod228/industrial-practice-4.1/blob/main/%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F/%D0%9D%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%B8%20%D1%80%D0%B0%D0%B7%D0%B2%D0%B5%D1%80%D1%82%D1%8B%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.html)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
