@@ -1,8 +1,82 @@
-# Результаты сборки
+# ===== Сборка =====
 [Bb]in/
 [Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
 
-# Настройки IDE
+# ===== Публикация =====
+publish/
+publish-out/
+out/
+artifacts/
+
+# ===== Visual Studio / Rider / VS Code =====
+.vs/
+.vscode/
 .idea/
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.DotSettings
+
+# ===== NuGet =====
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+.nuget/
+packages/
+*.nuget.props
+*.nuget.targets
+
+# ===== Тесты и покрытие =====
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+coverage*
+*.coverage.*
+coverlet/
+coverage.cobertura.xml
+coverage.opencover.xml
+coverage.json
+
+# ===== EF Core =====
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+
+# ===== Docker / окружение =====
+.env
+.env.*
+!.env.example
+docker-compose.override.local.yml
+
+# ===== Временные и системные файлы =====
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# ===== Пользовательские данные =====
+*.xlsx~
+~$*.xlsx
+*.xlsx.tmp
