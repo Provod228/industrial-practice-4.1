@@ -19,11 +19,11 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Restore
-        run: dotnet restore WebApplication1/WebApplication1.csproj
+      - name: Restore solution
+        run: dotnet restore WebApplication1.slnx
 
       - name: Build
-        run: dotnet build WebApplication1/WebApplication1.csproj --no-restore -c Release
+        run: dotnet build WebApplication1.slnx --no-restore -c Release
 
       - name: Test
         run: dotnet test WebApplication1.Tests/WebApplication1.Tests.csproj --no-restore --verbosity normal
