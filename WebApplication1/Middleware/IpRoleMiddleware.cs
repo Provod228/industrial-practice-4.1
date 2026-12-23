@@ -46,6 +46,7 @@ public class IpRoleMiddleware
         if (role == Role.Forbidden)
         {
             context.Response.StatusCode = 403;
+ 	    context.Response.ContentType = "text/plain; charset=utf-8";
             await context.Response.WriteAsync("Доступ запрещён");
             return;
         }
