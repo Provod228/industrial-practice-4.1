@@ -1,58 +1,237 @@
 @model List<WebApplication1.Models.AuditLog>
+
 @{
+
     ViewData["Title"] = "Журнал аудита";
+
+    int currentPage = ViewBag.Page ?? 1;
+
+    int totalPages = ViewBag.TotalPages ?? 1;
+
+    int totalCount = ViewBag.TotalCount ?? 0;
+
+    string? ipFilter = ViewBag.IpFilter as string;
+
+    string? actionFilter = ViewBag.ActionFilter as string;
+
+    DateTime? dateFrom = ViewBag.DateFrom as DateTime?;
+
+    DateTime? dateTo = ViewBag.DateTo as DateTime?;
+
+
+    string BuildPageUrl(int p)
+
+    {
+
+        var qs = new List<string>();
+
+        if (!string.IsNullOrEmpty(ipFilter)) qs.Add("ipFilter=" + Uri.EscapeDataString(ipFilter));
+
+        if (!string.IsNullOrEmpty(actionFilter)) qs.Add("actionFilter=" + Uri.EscapeDataString(actionFilter));
+
+        if (dateFrom.HasValue) qs.Add("dateFrom=" + dateFrom.Value.ToString("yyyy-MM-dd"));
+
+        if (dateTo.HasValue) qs.Add("dateTo=" + dateTo.Value.ToString("yyyy-MM-dd"));
+
+        qs.Add("page=" + p);
+
+        return "/Admin/Audit?" + string.Join("&", qs);
+
+    }
+
 }
+
 
 <h2>Журнал аудита</h2>
 
+
 <div class="card mb-4">
+
     <div class="card-header">Фильтр</div>
+
     <div class="card-body">
+
         <form method="get" class="row g-3">
+
             <div class="col-md-3">
-                <input type="text" name="ipFilter" value="@ViewBag.IpFilter" class="form-control" placeholder="IP" />
+
+                <input type="text" name="ipFilter" value="@ipFilter" class="form-control" placeholder="IP" />
+
             </div>
+
             <div class="col-md-3">
-                <input type="text" name="actionFilter" value="@ViewBag.ActionFilter" class="form-control" placeholder="Действие" />
+
+                <input type="text" name="actionFilter" value="@actionFilter" class="form-control" placeholder="Действие" />
+
             </div>
+
             <div class="col-md-2">
-                <input type="date" name="dateFrom" value="@ViewBag.DateFrom?.ToString("yyyy-MM-dd")" class="form-control" />
+
+                <input type="date" name="dateFrom" value="@dateFrom?.ToString("yyyy-MM-dd")" class="form-control" />
+
             </div>
+
             <div class="col-md-2">
-                <input type="date" name="dateTo" value="@ViewBag.DateTo?.ToString("yyyy-MM-dd")" class="form-control" />
+
+                <input type="date" name="dateTo" value="@dateTo?.ToString("yyyy-MM-dd")" class="form-control" />
+
             </div>
+
             <div class="col-md-2">
+
                 <button type="submit" class="btn btn-primary">Фильтр</button>
+
                 <a asp-action="Audit" class="btn btn-secondary">Сброс</a>
+
             </div>
+
         </form>
+
     </div>
+
 </div>
 
-<table class="table table-sm table-striped">
-    <thead>
-    <tr>
-        <th>Время</th>
-        <th>IP</th>
-        <th>Действие</th>
-        <th>Детали</th>
-        <th>Код</th>
-    </tr>
-    </thead>
-    <tbody>
-    @foreach (var entry in Model)
+
+<div class="table-responsive">
+
+    <table class="table table-sm table-striped">
+
+        <thead>
+
+            <tr>
+
+                <th>Время</th>
+
+                <th>IP</th>
+
+                <th>Действие</th>
+
+                <th>Детали</th>
+
+                <th>Код</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            @foreach (var entry in Model)
+
+            {
+
+                <tr>
+
+                    <td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+
+                    <td>@entry.IpAddress</td>
+
+                    <td>@entry.Action</td>
+
+                    <td>@entry.Details</td>
+
+                    <td>@entry.StatusCode</td>
+
+                </tr>
+
+            }
+
+        </tbody>
+
+    </table>
+
+</div>
+
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+
+    <p class="text-muted mb-0">Всего записей: @totalCount. Страница @(currentPage) из @(totalPages).</p>
+
+
+    @if (totalPages > 1)
+
     {
-        <tr>
-            <td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
-            <td>@entry.IpAddress</td>
-            <td>@entry.Action</td>
-            <td>@entry.Details</td>
-            <td>@entry.StatusCode</td>
-        </tr>
+
+        <nav>
+
+            <ul class="pagination pagination-sm mb-0">
+
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                    <a class="page-link" href="@BuildPageUrl(Math.Max(1, currentPage - 1))">←</a>
+
+                </li>
+
+
+                @{
+
+                    int start = Math.Max(1, currentPage - 2);
+
+                    int end = Math.Min(totalPages, currentPage + 2);
+
+                }
+
+
+                @if (start > 1)
+
+                {
+
+                    <li class="page-item"><a class="page-link" href="@BuildPageUrl(1)">1</a></li>
+
+                    if (start > 2)
+
+                    {
+
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+
+                    }
+
+                }
+
+
+                @for (int i = start; i <= end; i++)
+
+                {
+
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+
+                        <a class="page-link" href="@BuildPageUrl(i)">@i</a>
+
+                    </li>
+
+                }
+
+
+                @if (end < totalPages)
+
+                {
+
+                    if (end < totalPages - 1)
+
+                    {
+
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+
+                    }
+
+                    <li class="page-item"><a class="page-link" href="@BuildPageUrl(totalPages)">@totalPages</a></li>
+
+                }
+
+
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                    <a class="page-link" href="@BuildPageUrl(Math.Min(totalPages, currentPage + 1))">→</a>
+
+                </li>
+
+            </ul>
+
+        </nav>
+
     }
-    </tbody>
-</table>
 
-<p class="text-muted">Всего записей: @Model.Count</p>
+</div>
 
-<a asp-action="Index" class="btn btn-secondary">← Назад</a>
+
+<a asp-action="Index" class="btn btn-secondary mt-3">← Назад</a>

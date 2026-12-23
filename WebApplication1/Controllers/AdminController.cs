@@ -657,14 +657,66 @@ public class AdminController : Controller
 
     [HttpGet("Audit")]
 
-    public async Task<IActionResult> Audit(string? ipFilter, string? actionFilter, DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> Audit(
+
+        string? ipFilter,
+
+        string? actionFilter,
+
+        DateTime? dateFrom,
+
+        DateTime? dateTo,
+
+        int page = 1)
 
     {
 
         if (CheckAdmin() is { } r) return r;
 
 
-        var logs = await _audit.GetLogsAsync(ipFilter, actionFilter, dateFrom, dateTo);
+        const int pageSize = 50;
+
+        if (page < 1) page = 1;
+
+
+        var query = _db.AuditLogs.AsQueryable();
+
+
+        if (!string.IsNullOrEmpty(ipFilter))
+
+            query = query.Where(x => x.IpAddress.Contains(ipFilter));
+
+        if (!string.IsNullOrEmpty(actionFilter))
+
+            query = query.Where(x => x.Action.Contains(actionFilter));
+
+        if (dateFrom.HasValue)
+
+            query = query.Where(x => x.CreatedAt >= dateFrom.Value);
+
+        if (dateTo.HasValue)
+
+            query = query.Where(x => x.CreatedAt <= dateTo.Value.AddDays(1));
+
+
+        var total = await query.CountAsync();
+
+        var totalPages = (int)Math.Ceiling(total / (double)pageSize);
+
+        if (page > totalPages && totalPages > 0) page = totalPages;
+
+
+        var logs = await query
+
+            .OrderByDescending(x => x.CreatedAt)
+
+            .ThenByDescending(x => x.Id)
+
+            .Skip((page - 1) * pageSize)
+
+            .Take(pageSize)
+
+            .ToListAsync();
 
 
         ViewBag.IpFilter = ipFilter;
@@ -674,6 +726,12 @@ public class AdminController : Controller
         ViewBag.DateFrom = dateFrom;
 
         ViewBag.DateTo = dateTo;
+
+        ViewBag.Page = page;
+
+        ViewBag.TotalPages = totalPages;
+
+        ViewBag.TotalCount = total;
 
 
         return View(logs);
