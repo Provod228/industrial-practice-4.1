@@ -182,7 +182,7 @@ sudo ss -tlnp | grep :80
 ```
 Порт 80 слушает nginx.
 
-# 4. Доступ
+### 4. Доступ
 
 - С самой VM: `http://127.0.0.1/` (роль `Administrator`, так как `127.0.0.1` → админ).
     
@@ -190,27 +190,184 @@ sudo ss -tlnp | grep :80
     
 - С телефона: `http://<IP_VM>/` (аналогично).
 
+### 5. Остановка
+```bash
+sudo docker compose down
+```
+Данные БД сохраняются в volume pgdata.
+
+# Развёртывание на VirtualBox (подробно)
+Подробно об этом можно почитать по этой ссылке -> [Клик](https://github.com/Provod228/industrial-practice-4.1/blob/main/%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F/%D0%9D%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%B8%20%D1%80%D0%B0%D0%B7%D0%B2%D0%B5%D1%80%D1%82%D1%8B%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.html)
+
+# Значение ролей
+```c#
+public enum Role
+{
+    Administrator = 1,
+    Client = 2,
+    Forbidden = 3
+}
+```
+### Логика `IpRoleMiddleware`
+
+1. `GetClientIp(context)` берёт `Connection.RemoteIpAddress` (после `UseForwardedHeaders()` это уже реальный IP за nginx).
+    
+2. Ищет правило в `IpAccesses` по `IpAddress`.
+    
+3. Если правило найдено:
+    
+    - если `ExpiresAt.HasValue && ExpiresAt < UtcNow` → `Role.Client` (TTL истёк);
+        
+    - иначе → `rule.UserRole`.
+        
+4. Если правила нет:
+    
+    - если IP loopback (`127.0.0.1`, `::1`) → `Role.Administrator`;
+        
+    - иначе → `Role.Client`.
+        
+5. Если `role == Role.Forbidden` → `403 Доступ запрещён` (запрос не идёт в контроллер).
+    
+6. Иначе `HttpContext.Items["UserRole"] = role` и `await _next(context)`.
 
 
+### Два слоя фильтрации
 
+|Слой|Где|Что делает|
+|---|---|---|
+|nginx|`docker/nginx/nginx.conf`|`allow/deny` по IP; если IP не в `allow` → `403 Forbidden` от nginx (HTML, `Server: nginx/1.27.5`)|
+|Приложение|`IpRoleMiddleware`|роль по `IpAccesses`; `Forbidden` → `403 Доступ запрещён` (текст от приложения)|
 
+### Управление IP
 
+Страница `/Admin/IpAccess`:
 
+- добавить IP (роль, TTL, устройство, комментарий);
+    
+- удалить правило;
+    
+- список правил с TTL и `ExpiresAt`.
+    
+<img width="1188" height="803" alt="image" src="https://github.com/user-attachments/assets/07f25d06-9585-49e9-9c04-c32b7e104336" />
 
+### Стартовые IP (`Program.cs`)
 
+При первом запуске, если `IpAccesses` пуста, добавляются:
 
+- `127.0.0.1` → `Administrator`;
+    
+- `192.168.0.213` → `Administrator` (пример для конкретной сети);
+    
+- `192.168.0.180` → `Administrator` (пример для конкретной сети).
+    
 
+IP телефона и «соседа» добавляются вручную через `/Admin/IpAccess`, так как IP телефона меняется по DHCP.
 
+# Импорт Excel
 
+### Формат файла
 
+`Вариант-08-Запись-к-врачу.xlsx`, листы:
 
+- **Врачи** (5 столбцов): ID, ФИО, Специальность, Кабинет, Дни приёма.
+    
+- **Слоты** (7 столбцов): ID, Врач (ID), Дата (`yyyy-MM-dd`), Начало (`HH:mm`), Конец (`HH:mm`), Вместимость, Статус (`Открыт`/`Отменён`).
+    
+- **Записи** (6 столбцов): ID, Слот (ID), Пациент, Телефон, Дата записи (`yyyy-MM-dd`), Статус (`Активна`/`Состоялась`/`Отменена`).
+    
+- **IP-доступ** (5 столбцов): IP-адрес, Роль (`Администратор`/`Клиент`/`Запрещён`), Устройство, Комментарий, TTL (часы или `—`).
+    
+- **Валидация импорта** — правила (справочный лист).
 
+<img width="1176" height="806" alt="image" src="https://github.com/user-attachments/assets/8608734d-effa-4a0f-bc40-53313e260808" />
 
+### Валидация
 
+- **Врачи**: ID/ФИО/кабинет обязательны; специальность из списка (`Терапевт`, `Кардиолог`, `Офтальмолог`, `Дерматолог`, `Хирург`); дни приёма парсятся (`Пн–Пт`, `Пн, Ср, Пт`, `Вт, Чт`); дубликаты ID в файле и в БД.
+    
+- **Слоты**: дата/время в формате, `Start < End`, `Capacity > 0`, статус `Открыт`/`Отменён`, дубликаты ID, пересечения интервалов у одного врача (в файле и в БД), врач существует.
+    
+- **Записи**: ID положительный, слот/пациент/телефон обязательны, дата `yyyy-MM-dd`, статус из списка, дата записи не позже даты приёма, слот существует, слот открыт (для активных), агрегатная проверка вместимости (`COUNT(Active) > Capacity`), дубликаты ID в файле и в БД.
+    
+- **IP-доступ**: IPv4 в каноническом виде, роль из списка, TTL — положительное целое или `—`, уникальность IP в файле и в БД.
 
+### Отчёт
 
+- `/Admin/Import` – история импортов (`ImportRun`: файл, начало, всего, успешно, ошибок, агрегат, кнопка «Отчёт»).
+    
+- `/Admin/ImportReport?id=<Guid>` – отчёт по запуску:
+    
+    - **Агрегатные нарушения** (таблица `table-danger`): лист, ID, код (`CAPACITY_EXCEEDED`), сообщение.
+        
+    - **Построчные ошибки**: лист, строка, ID, код (`UNKNOWN_SLOT`, `LATE_DATE`, `INVALID_TTL`, ...), сообщение.
+ 
 
+<img width="1168" height="560" alt="image" src="https://github.com/user-attachments/assets/ba2e815b-92a3-4c79-b246-848e6941fb3b" />
 
+<img width="1216" height="1056" alt="image" src="https://github.com/user-attachments/assets/ab7a519a-11dc-4fd8-bd09-73d4dc9f48da" />
+
+### Транзакционность
+
+Импорт сначала собирает все ошибки в список, затем одним сохранением записывает данные, ошибки и запись о запуске; для «Записей» и «IP-доступа» добавлена транзакция с блокировкой таблицы, чтобы параллельные импорты не создавали дубликаты. 
+
+# Конкурентная защита слота
+
+### Проблема
+
+Без блокировки два одновременных запроса на свободный слот оба проходят CountAsync до вставки и вставляют по записи -> COUNT(*) = 2 при Capacity = 1.
+
+# Решение
+```c#
+await using var tx = await _db.Database.BeginTransactionAsync();
+
+var slot = await _db.Slots
+    .FromSqlRaw("SELECT * FROM \"Slots\" WHERE \"Id\" = {0} FOR UPDATE", slotId)
+    .FirstOrDefaultAsync();
+
+if (slot == null || !slot.IsOpen) { ... }
+
+var used = await _db.Appointments
+    .CountAsync(a => a.SlotId == slotId && a.Status == AppointmentStatus.Active);
+
+if (used >= slot.Capacity) { ... }
+
+_db.Appointments.Add(apt);
+await _db.SaveChangesAsync();
+await tx.CommitAsync();
+```
+`For update` блокирует строку слота до конца транзакции. Второй запрос ждет завершения первого, если завершается, и слот
+занимается, ему пишется "Слот уже занят".
+
+### Демонстрация
+
+1. Выберем какой-нибудь свободный слот:
+```bash
+sudo docker compose exec db psql -U clinic -d clinic -c "SELECT s.\"Id\", s.\"IsOpen\", s.\"Capacity\", COALESCE(a.cnt, 0) AS active FROM \"Slots\" s LEFT JOIN (SELECT \"SlotId\", COUNT(*) AS cnt FROM \"Appointments\" WHERE \"Status\" = 1 GROUP BY \"SlotId\") a ON a.\"SlotId\" = s.\"Id\" WHERE s.\"IsOpen\" = true AND COALESCE(a.cnt, 0) = 0 ORDER BY s.\"Id\" LIMIT 10;"
+```
+<img width="968" height="378" alt="image" src="https://github.com/user-attachments/assets/082c3b42-9fdc-4fcb-bbcf-64f11fe01430" />
+
+2. Получаем antiforgery-токен и cookie:
+```bash
+curl -s -c /tmp/cookies.txt "http://127.0.0.1/Booking/Create?slotId=%D0%A1-106" -o /tmp/create.html && TOKEN=$(grep -oP 'name="__RequestVerificationToken" type="hidden" value="\K[^"]+' /tmp/create.html)
+```
+3. Отправляем два параллельных POST-запроса:
+```bash
+(curl -s -o /tmp/r1 -w "%{http_code}\n" -X POST -b /tmp/cookies.txt -H "Content-Type: application/x-www-form-urlencoded" -d "slotId=%D0%A1-106&patient=Тест1&phoneNumber=+70000000001&__RequestVerificationToken=$TOKEN" http://127.0.0.1/Booking/Create & curl -s -o /tmp/r2 -w "%{http_code}\n" -X POST -b /tmp/cookies.txt -H "Content-Type: application/x-www-form-urlencoded" -d "slotId=%D0%A1-106&patient=Тест2&phoneNumber=+70000000002&__RequestVerificationToken=$TOKEN" http://127.0.0.1/Booking/Create & wait)
+```
+<img width="958" height="215" alt="image" src="https://github.com/user-attachments/assets/460b9abe-1077-497d-b7ca-ec78d666d8b3" />
+
+4. Проверям:
+```bash
+sudo docker compose exec db psql -U clinic -d clinic -c "SELECT COUNT(*) FROM \"Appointments\" WHERE \"SlotId\" = 'С-106' AND \"Status\" = 1;"
+```
+<img width="952" height="195" alt="image" src="https://github.com/user-attachments/assets/5320e667-23d6-4410-ab8d-9c7407f782ee" />
+
+Ожидается **1**
+5. Ожидается одна CREATE_APPOINTMENT и одна CREATE_APPOINTMENT_FAILED (capacity full).
+```bash
+sudo docker compose exec db psql -U clinic -d clinic -c "SELECT \"Action\", \"Details\", \"StatusCode\" FROM \"AuditLogs\" WHERE \"Action\" LIKE 'CREATE_APPOINTMENT%' AND \"Details\" LIKE 'slot=С-106%' ORDER BY \"CreatedAt\" DESC LIMIT 4;"
+```
+<img width="957" height="275" alt="image" src="https://github.com/user-attachments/assets/fdac3836-02cf-4ddd-b9e8-93099fe10838" />
 
 
 
