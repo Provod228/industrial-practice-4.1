@@ -1,8 +1,11 @@
+using System.Net;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Controllers;
 using WebApplication1.Data;
+using WebApplication1.Middleware;
 using WebApplication1.Models;
 using WebApplication1.Services;
 using Xunit;
@@ -105,6 +108,90 @@ public class ClinicTests : IDisposable
 
         var slots = Assert.IsAssignableFrom<IEnumerable<Slot>>(view.Model);
         Assert.Equal("С-2", Assert.Single(slots).Id);
+    }
+
+    [Fact]
+    public async Task Slots_UnknownDoctor_RejectsSlotAndReportsRow()
+    {
+        WriteSheet("Слоты", new[] { "С-1", "В-99", "2030-01-07", "09:00", "09:30", "1", "Открыт" });
+
+        var result = await new SlotService(db).ImportAsync(file);
+
+        Assert.Equal(0, result.Saved);
+        Assert.Empty(db.Slots);
+        var error = Assert.Single(db.ImportErrors);
+        Assert.Equal("UNKNOWN_DOCTOR", error.ErrorCode);
+        Assert.Equal("С-1", error.RecordId);
+        Assert.Equal(5, error.RowNumber);
+    }
+
+    [Fact]
+    public async Task Slots_OverlapWithSavedSlot_RejectsNewInterval()
+    {
+        db.Doctors.Add(new Doctor { Id = "В-1" });
+        db.Slots.Add(new Slot
+        {
+            Id = "С-1", DoctorId = "В-1", Date = new DateOnly(2030, 1, 7),
+            StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(9, 30),
+            IsOpen = true, Capacity = 1
+        });
+        await db.SaveChangesAsync();
+        WriteSheet("Слоты", new[] { "С-2", "В-1", "2030-01-07", "09:15", "09:45", "1", "Открыт" });
+
+        var result = await new SlotService(db).ImportAsync(file);
+
+        Assert.Equal(0, result.Saved);
+        Assert.Equal("С-1", Assert.Single(db.Slots).Id);
+        var error = Assert.Single(db.ImportErrors);
+        Assert.Equal("OVERLAP_DB", error.ErrorCode);
+        Assert.Equal("С-2", error.RecordId);
+    }
+
+    [Fact]
+    public async Task IpRole_ForbiddenAddress_Returns403AndStopsRequest()
+    {
+        db.IpAccesses.Add(new IpAccess { IpAddress = "192.0.2.10", UserRole = Role.Forbidden });
+        await db.SaveChangesAsync();
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.10");
+        var middleware = new IpRoleMiddleware(_ =>
+            throw new InvalidOperationException("Запрещённый запрос прошёл дальше."));
+
+        await middleware.InvokeAsync(context, db);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task IpRole_AdminAccessExpires_NextRequestUsesClientRole()
+    {
+        var rule = new IpAccess
+        {
+            IpAddress = "192.0.2.11", UserRole = Role.Administrator,
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(1)
+        };
+        db.IpAccesses.Add(rule);
+        await db.SaveChangesAsync();
+        var roles = new List<Role>();
+        var middleware = new IpRoleMiddleware(context =>
+        {
+            roles.Add(Assert.IsType<Role>(context.Items["UserRole"]));
+            return Task.CompletedTask;
+        });
+
+        async Task SendRequest()
+        {
+            var context = new DefaultHttpContext();
+            context.Connection.RemoteIpAddress = IPAddress.Parse(rule.IpAddress);
+            await middleware.InvokeAsync(context, db);
+        }
+
+        await SendRequest();
+        rule.ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+        await db.SaveChangesAsync();
+        await SendRequest();
+
+        Assert.Equal(new[] { Role.Administrator, Role.Client }, roles);
     }
 
     public void Dispose()
