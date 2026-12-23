@@ -17,4 +17,17 @@ public static class ImportErrorHelper
             Message = message
         });
     }
+
+    public static List<string> PrepareReport(ImportRun run, List<ImportError> errors, int saved)
+    {
+        run.SucceededRows = saved;
+        run.FailedRows = run.TotalRows - saved;
+        run.FinishedAt = DateTimeOffset.UtcNow;
+        foreach (ImportError error in errors)
+            error.ImportRunId = run.Id;
+
+        return errors.OrderBy(e => e.RowNumber)
+            .Select(e => $"Строка {e.RowNumber}: {e.Message}")
+            .ToList();
+    }
 }

@@ -1,8 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
 using WebApplication1.Models;
+using static WebApplication1.Services.ImportErrorHelper;
 
 namespace WebApplication1.Services;
 
@@ -16,23 +17,19 @@ public class SlotService
         _context = context;
     }
     
-    private List<string> ValidateSlot(Slot slot)
+    private static void ValidateSlot(Slot slot, Action<string, string> error)
     {
-        List<string> errors = new List<string>();
-
         if (string.IsNullOrWhiteSpace(slot.Id))
-            errors.Add("Не указан ID слота.");
+            error("MISSING_ID", "Не указан ID слота.");
 
         if (string.IsNullOrWhiteSpace(slot.DoctorId))
-            errors.Add("Не указан ID врача.");
+            error("MISSING_DOCTOR", "Не указан ID врача.");
 
         if (slot.StartTime >= slot.EndTime)
-            errors.Add("Начало приёма должно быть раньше окончания.");
+            error("INVALID_INTERVAL", "Начало приёма должно быть раньше окончания.");
 
         if (slot.Capacity <= 0)
-            errors.Add("Вместимость должна быть больше нуля.");
-
-        return errors;
+            error("INVALID_CAPACITY", "Вместимость должна быть больше нуля.");
     }
     
     private bool SlotsOverlap(Slot first, Slot second)
@@ -45,13 +42,13 @@ public class SlotService
                && second.StartTime < first.EndTime;
     }
     
-    private (List<Slot> Slots, List<string> Errors) Parsing(string filePath)
+    private List<(int Row, Slot Value)> Parsing(
+        string filePath, ImportRun run, List<ImportError> errors)
     {
         using XLWorkbook workbook = new XLWorkbook(filePath);
         IXLWorksheet worksheet = workbook.Worksheet(SheetName);
 
-        List<Slot> slots = new List<Slot>();
-        List<string> errors = new List<string>();
+        List<(int Row, Slot Value)> slots = new();
 
         int lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 4;
 
@@ -60,7 +57,11 @@ public class SlotService
             if (worksheet.Row(row).IsEmpty())
                 continue;
 
-            List<string> rowErrors = new List<string>();
+            run.TotalRows++;
+            int before = errors.Count;
+            string id = worksheet.Cell(row, 2).GetString().Trim();
+            void Error(string code, string message) =>
+                AddError(errors, SheetName, row, id, code, message);
 
             string dateText = worksheet.Cell(row, 4).GetString().Trim();
             string startText = worksheet.Cell(row, 5).GetString().Trim();
@@ -74,7 +75,7 @@ public class SlotService
                     DateTimeStyles.None,
                     out DateOnly date))
             {
-                rowErrors.Add("Дата не указана или имеет неверный формат.");
+                Error("INVALID_DATE", "Дата не указана или имеет неверный формат.");
             }
 
             if (!TimeOnly.TryParseExact(
@@ -84,7 +85,7 @@ public class SlotService
                     DateTimeStyles.None,
                     out TimeOnly startTime))
             {
-                rowErrors.Add("Время начала не указано или имеет неверный формат.");
+                Error("INVALID_START", "Время начала не указано или имеет неверный формат.");
             }
 
             if (!TimeOnly.TryParseExact(
@@ -94,31 +95,24 @@ public class SlotService
                     DateTimeStyles.None,
                     out TimeOnly endTime))
             {
-                rowErrors.Add("Время окончания не указано или имеет неверный формат.");
+                Error("INVALID_END", "Время окончания не указано или имеет неверный формат.");
             }
 
             if (!worksheet.Cell(row, 7).TryGetValue<int>(out int capacity))
             {
-                rowErrors.Add("Вместимость должна быть целым числом.");
+                Error("INVALID_CAPACITY", "Вместимость должна быть целым числом.");
             }
 
             if (statusText != "Открыт" && statusText != "Отменён")
             {
-                rowErrors.Add("Статус должен быть «Открыт» или «Отменён».");
+                Error("INVALID_STATUS", "Статус должен быть «Открыт» или «Отменён».");
             }
 
-            // При ошибках преобразования объект пока не создаём.
-            if (rowErrors.Count > 0)
-            {
-                foreach (string error in rowErrors)
-                    errors.Add($"Строка {row}: {error}");
-
-                continue;
-            }
+            if (errors.Count != before) continue;
 
             Slot slot = new Slot
             {
-                Id = worksheet.Cell(row, 2).GetString().Trim(),
+                Id = id,
                 DoctorId = worksheet.Cell(row, 3).GetString().Trim(),
                 Date = date,
                 StartTime = startTime,
@@ -127,36 +121,30 @@ public class SlotService
                 IsOpen = statusText == "Открыт"
             };
 
-            rowErrors.AddRange(ValidateSlot(slot));
+            ValidateSlot(slot, Error);
+            if (slots.Any(existing => existing.Value.Id == slot.Id))
+                Error("DUPLICATE_ID", $"ID слота {slot.Id} повторяется в файле.");
 
-            if (slots.Any(existing => existing.Id == slot.Id))
-            {
-                rowErrors.Add($"ID слота {slot.Id} повторяется.");
-            }
+            if (slots.Any(existing => SlotsOverlap(existing.Value, slot)))
+                Error("OVERLAP_FILE", "Время пересекается с другим слотом врача.");
 
-            if (slots.Any(existing => SlotsOverlap(existing, slot)))
-            {
-                rowErrors.Add("Время пересекается с другим слотом врача.");
-            }
-
-            if (rowErrors.Count > 0)
-            {
-                foreach (string error in rowErrors)
-                    errors.Add($"Строка {row}: {error}");
-
-                continue;
-            }
-
-            slots.Add(slot);
+            if (errors.Count == before)
+                slots.Add((row, slot));
         }
 
-        return (slots, errors);
+        return slots;
     }
-    
+
     public async Task<(int Saved, List<string> Errors)> ImportAsync(
         string filePath)
     {
-        (List<Slot> Slots, List<string> Errors) result = Parsing(filePath);
+        ImportRun run = new()
+        {
+            FileName = Path.GetFileName(filePath),
+            StartedAt = DateTimeOffset.UtcNow
+        };
+        List<ImportError> errors = new();
+        List<(int Row, Slot Value)> rows = Parsing(filePath, run, errors);
 
         HashSet<string> doctorIds = (await _context.Doctors
                 .AsNoTracking()
@@ -174,11 +162,11 @@ public class SlotService
 
         List<Slot> toSave = new List<Slot>();
 
-        foreach (Slot slot in result.Slots)
+        foreach (var (row, slot) in rows)
         {
             if (existingIds.Contains(slot.Id))
             {
-                result.Errors.Add(
+                AddError(errors, SheetName, row, slot.Id, "EXISTING_ID",
                     $"Слот {slot.Id}: запись уже существует в БД.");
 
                 continue;
@@ -186,7 +174,7 @@ public class SlotService
 
             if (!doctorIds.Contains(slot.DoctorId))
             {
-                result.Errors.Add(
+                AddError(errors, SheetName, row, slot.Id, "UNKNOWN_DOCTOR",
                     $"Слот {slot.Id}: врач {slot.DoctorId} не найден.");
 
                 continue;
@@ -194,7 +182,7 @@ public class SlotService
 
             if (existingSlots.Any(existing => SlotsOverlap(existing, slot)))
             {
-                result.Errors.Add(
+                AddError(errors, SheetName, row, slot.Id, "OVERLAP_DB",
                     $"Слот {slot.Id}: пересечение с расписанием в БД.");
 
                 continue;
@@ -204,8 +192,11 @@ public class SlotService
         }
 
         _context.Slots.AddRange(toSave);
+        List<string> messages = PrepareReport(run, errors, toSave.Count);
+        _context.ImportRuns.Add(run);
+        _context.ImportErrors.AddRange(errors);
         await _context.SaveChangesAsync();
 
-        return (toSave.Count, result.Errors);
+        return (toSave.Count, messages);
     }
 }

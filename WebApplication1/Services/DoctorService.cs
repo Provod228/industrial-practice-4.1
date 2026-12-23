@@ -1,7 +1,8 @@
-﻿using ClosedXML.Excel;
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
 using WebApplication1.Models;
+using static WebApplication1.Services.ImportErrorHelper;
 
 namespace WebApplication1.Services;
 
@@ -15,21 +16,19 @@ public class DoctorService
         _context = context;
     }
 
-    private List<string> ValidateDoctor(Doctor doctor)
+    private static void ValidateDoctor(Doctor doctor, Action<string, string> error)
     {
-        List<string> errors = new List<string>();
-
         if (string.IsNullOrWhiteSpace(doctor.Id))
         {
-            errors.Add("Не указан ID врача.");
+            error("MISSING_ID", "Не указан ID врача.");
         }
         if (string.IsNullOrWhiteSpace(doctor.FullName))
         {
-            errors.Add("Не указано ФИО врача.");
+            error("MISSING_NAME", "Не указано ФИО врача.");
         }
         if (string.IsNullOrWhiteSpace(doctor.Office))
         {
-            errors.Add("Не указан кабинет.");
+            error("MISSING_OFFICE", "Не указан кабинет.");
         }
 
         string[] specialities =
@@ -44,35 +43,33 @@ public class DoctorService
         // Проверяет, есть нужная специальность, для этой поликлиники
         if (!specialities.Contains(doctor.Speciality))
         {
-            errors.Add($"Недопустимая специальность: {doctor.Speciality}.");
+            error("INVALID_SPECIALITY", $"Недопустимая специальность: {doctor.Speciality}.");
         }
-
-        return errors;
     }
     
-    private bool HasSameId(Doctor first, Doctor second)
-    {
-        return first.Id == second.Id;
-    }
-
-    private (List<Doctor>, List<string>) Parsing(string filePath)
+    private List<(int Row, Doctor Value)> Parsing(
+        string filePath, ImportRun run, List<ImportError> errors)
     {
         using XLWorkbook workbook = new XLWorkbook(filePath);
         IXLWorksheet worksheet = workbook.Worksheet(SheetName);
 
-        List<Doctor> doctors = new List<Doctor>();
+        List<(int Row, Doctor Value)> doctors = new();
         int lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 4;
 
-        List<string> errors = new List<string>();
-        
         for (int row = 5; row <= lastRow; row++)
         {
             if (worksheet.Row(row).IsEmpty())
                 continue;
 
+            run.TotalRows++;
+            int before = errors.Count;
+            string id = worksheet.Cell(row, 2).GetString().Trim();
+            void Error(string code, string message) =>
+                AddError(errors, SheetName, row, id, code, message);
+
             Doctor doctor = new Doctor
             {
-                Id = worksheet.Cell(row, 2).GetString().Trim(),
+                Id = id,
                 FullName = worksheet.Cell(row, 3).GetString().Trim(),
                 Speciality = worksheet.Cell(row, 4).GetString().Trim(),
                 Office = worksheet.Cell(row, 5).GetString().Trim()
@@ -85,33 +82,20 @@ public class DoctorService
             }
             catch (FormatException ex)
             {
-                errors.Add($"Строка {row}: {ex.Message}");
-                continue;
-            }
-                
-            List<string> validationErrors = ValidateDoctor(doctor);
-
-            if (validationErrors.Count > 0)
-            {
-                foreach (string error in validationErrors)
-                {
-                    errors.Add($"Строка {row}: {error}");
-                }
-                continue;
-            }
-            
-            if (doctors.Any(existing => HasSameId(existing, doctor)))
-            {
-                errors.Add($"Строка {row}: имеет одинаковый Id с другим врачом.");
-                continue;
+                Error("INVALID_OFFICE_DAYS", ex.Message);
             }
 
-            doctors.Add(doctor);
+            ValidateDoctor(doctor, Error);
+            if (doctors.Any(existing => existing.Value.Id == doctor.Id))
+                Error("DUPLICATE_ID", $"ID врача {doctor.Id} повторяется в файле.");
+
+            if (errors.Count == before)
+                doctors.Add((row, doctor));
         }
 
-        return (doctors, errors);
+        return doctors;
     }
-    
+
     private DayOfWeek[] ParseOfficeDays(string value)
     {
         string[] names = { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
@@ -158,8 +142,13 @@ public class DoctorService
     public async Task<(int Saved, List<string> Errors)> ImportAsync(
         string filePath)
     {
-        (List<Doctor> Doctors, List<string> Errors) result =
-            Parsing(filePath);
+        ImportRun run = new()
+        {
+            FileName = Path.GetFileName(filePath),
+            StartedAt = DateTimeOffset.UtcNow
+        };
+        List<ImportError> errors = new();
+        var rows = Parsing(filePath, run, errors);
 
         HashSet<string> existingIds = (await _context.Doctors
                 .AsNoTracking()
@@ -169,11 +158,11 @@ public class DoctorService
 
         List<Doctor> toSave = new List<Doctor>();
 
-        foreach (Doctor doctor in result.Doctors)
+        foreach (var (row, doctor) in rows)
         {
             if (existingIds.Contains(doctor.Id))
             {
-                result.Errors.Add(
+                AddError(errors, SheetName, row, doctor.Id, "EXISTING_ID",
                     $"Врач {doctor.Id}: запись уже существует в БД.");
 
                 continue;
@@ -183,8 +172,11 @@ public class DoctorService
         }
 
         _context.Doctors.AddRange(toSave);
+        List<string> messages = PrepareReport(run, errors, toSave.Count);
+        _context.ImportRuns.Add(run);
+        _context.ImportErrors.AddRange(errors);
         await _context.SaveChangesAsync();
 
-        return (toSave.Count, result.Errors);
+        return (toSave.Count, messages);
     }
 }
